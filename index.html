@@ -53,7 +53,8 @@ main{padding-block:20px 48px}
 <section id="p-loadout" class="grid">
 <div class="pan">
 <h2 style="font-size:20px">Schiff</h2>
-<div class="row"><select id="ship" aria-label="Schiff" style="flex:1"></select></div>
+<div class="row"><select id="ship" aria-label="Schiff" style="flex:1"></select><button id="tofleet">Zur Flotte hinzufügen</button></div>
+<p class="mut" id="tofmsg" aria-live="polite" style="margin:0"></p>
 <div class="stats" id="shipstats"></div>
 <h2 style="font-size:20px;margin-top:16px">Waffen</h2>
 <input id="wsearch" class="srch" type="search" placeholder="Waffe suchen, z. B. mauler oder PD" aria-label="Waffe suchen"><div class="row"><select id="wpick" aria-label="Waffe hinzufügen" style="flex:1"></select><button id="wadd">Hinzufügen</button></div>
@@ -68,6 +69,10 @@ main{padding-block:20px 48px}
 <h3 style="font-size:16px;margin:12px 0 6px">Hullmods</h3>
 <input id="msearch" class="srch" type="search" placeholder="Hullmod suchen, z. B. shield, range oder logistik" aria-label="Hullmod suchen"><div class="row"><select id="mpick" aria-label="Hullmod hinzufügen" style="flex:1"></select><button id="madd">Hinzufügen</button></div>
 <div id="mlist"></div>
+<h3 style="font-size:16px;margin:12px 0 6px">D-Mods (Schäden)</h3>
+<p class="mut" style="margin:0 0 6px">Dauerhafte Schäden, z. B. bei geborgenen Schiffen. Sie kosten keine OP, schwächen das Schiff aber.</p>
+<select id="dpick" aria-label="D-Mod hinzufügen" style="width:100%;margin-bottom:6px"></select>
+<div id="dlist"></div>
 <label class="row" style="font-size:15px"><input id="shon" type="checkbox" checked style="min-height:auto;width:20px;height:20px"> Schild ist beim Feuern oben (Unterhalt mitrechnen)</label>
 </div>
 
@@ -239,6 +244,10 @@ main{padding-block:20px 48px}
 <h3 style="font-size:16px;margin:12px 0 6px">Hullmods</h3>
 <input id="qmsearch" class="srch" type="search" placeholder="Hullmod suchen, z. B. shield, range oder logistik" aria-label="Hullmod suchen"><div class="row"><select id="qmpick" aria-label="Hullmod hinzufügen" style="flex:1"></select><button id="qmadd">Hinzufügen</button></div>
 <div id="qmlist"></div>
+<h3 style="font-size:16px;margin:12px 0 6px">D-Mods (Schäden)</h3>
+<p class="mut" style="margin:0 0 6px">Dauerhafte Schäden, z. B. bei geborgenen Schiffen. Sie kosten keine OP, schwächen das Schiff aber.</p>
+<select id="qdpick" aria-label="D-Mod hinzufügen" style="width:100%;margin-bottom:6px"></select>
+<div id="qdlist"></div>
 <p class="mut">Die OP-Kosten der Hullmods kommen aus hull_mods.csv und passen sich der Schiffsgröße an. Die genauen Effekte (z. B. wie viel mehr Reichweite) stehen nicht in der Datei, sie fließen nur als Bonus in die Wertung ein.</p>
 <div class="row"><button id="qfrom">Aus Loadout-Tab übernehmen</button></div>
 </div>
@@ -260,8 +269,8 @@ const W={},S={};D.w.forEach(w=>W[w.id]=w);D.s.forEach(s=>S[s.id]=s);
 const TY={KINETIC:['Kinetisch',2,.5],HIGH_EXPLOSIVE:['Explosiv',.5,2],ENERGY:['Energie',1,1],FRAGMENTATION:['Splitter',.25,.25]};
 const VMAX={'Fregatte':10,'Zerstörer':20,'Kreuzer':30,'Großkampfschiff':50};
 const SH={FRONT:'Frontschild',OMNI:'Rundumschild',PHASE:'Phase/Spezial',NONE:'kein Schild'};
-let st={ship:'hammerhead',ws:[['heavymauler',1],['heavyac',1],['lightmg',2],['harpoon',2]],vents:15,caps:0,hm:0,hml:['targetingunit'],shon:true,
-q:{role:'line',ship:'hammerhead',ws:[['heavymauler',1],['heavyac',1],['lightmg',2],['harpoon',2]],vents:15,caps:0,hm:0,mods:[],hml:['targetingunit']},r:{ship:'hammerhead',role:'auto'},ut:{},fl:[['hammerhead',1],['wolf',1],['lasher',1],['dram',1]],ly:20,days:60,psup:100,pfuel:25,tab:'loadout'};
+let st={ship:'hammerhead',ws:[['heavymauler',1],['heavyac',1],['lightmg',2],['harpoon',2]],vents:15,caps:0,hm:0,hml:['targetingunit'],dml:[],shon:true,
+q:{role:'line',ship:'hammerhead',ws:[['heavymauler',1],['heavyac',1],['lightmg',2],['harpoon',2]],vents:15,caps:0,hm:0,mods:[],hml:['targetingunit'],dml:[]},r:{ship:'hammerhead',role:'auto'},ut:{},fl:[['hammerhead',1],['wolf',1],['lasher',1],['dram',1]],ly:20,days:60,psup:100,pfuel:25,tab:'loadout'};
 const h=window.claude?.hot;
 const save=()=>{h?.snapshot(()=>st)};
 
@@ -298,6 +307,7 @@ function calc(){
  const msg=[];let warn=false;
  if(op>s.op){warn=true;msg.push('Zu viele OP verplant. Nimm eine Waffe raus oder reduziere Vents/Kondensatoren.')}
  mw.forEach(x=>{warn=true;msg.unshift(x)});
+ if(st.dml.length){msg.push(`${st.dml.length} D-Mod${st.dml.length>1?'s':''} eingetragen. Die genauen Abzüge stehen nicht in den Spieldateien und sind in den Zahlen oben nicht eingerechnet.`);dtips(st.dml).forEach(x=>msg.push(x))}
  if(v>mx||c>mx){warn=true;msg.push(`Mehr als ${mx} Vents oder Kondensatoren geht ohne Skills nicht.`)}
  if(net>0&&t<10){warn=true;msg.push('Das Schiff überlädt sich bei Dauerfeuer in unter 10 Sekunden, ganz ohne gegnerische Treffer. Mehr Vents oder eine sparsamere Waffe.')}
  else if(net>0&&t<25)msg.push('Läuft bei Dauerfeuer langsam voll. Für kurze Feuerstöße okay, die KI muss aber zwischendurch Pausen machen.');
@@ -328,7 +338,8 @@ function tab(t){st.tab=t;['loadout','flotte','quick','rolle','scan','spick'].for
 function syncInputs(){$('ship').value=st.ship;['vents','caps','ly','days','psup','pfuel'].forEach(k=>$(k).value=st[k]);$('shon').checked=st.shon}
 function all(){wlist();calc();fleet();save()}
 ['t-loadout','t-flotte','t-quick','t-rolle','t-scan','t-spick'].forEach(id=>$(id).addEventListener('click',()=>{tab(id.slice(2));save()}));
-$('ship').addEventListener('change',e=>{st.ship=e.target.value;mrender();all()});
+$('ship').addEventListener('change',e=>{st.ship=e.target.value;$('tofmsg').innerHTML='';mrender();all()});
+$('tofleet').addEventListener('click',()=>{const id=st.ship,s=S[id];if(!s)return;const f=st.fl.find(x=>x[0]===id);f?f[1]=(+f[1]||0)+1:st.fl.push([id,1]);all();const n=st.fl.find(x=>x[0]===id)[1];$('tofmsg').innerHTML=`${esc(s.n)} ist jetzt ${n}× in deiner Flotte. <a href="#" id="tofgo">Zur Flotte</a>`;$('tofgo').addEventListener('click',e=>{e.preventDefault();tab('flotte');save();scrollTo(0,0)})});
 $('wadd').addEventListener('click',()=>{const id=$('wpick').value;if(!W[id])return;const f=st.ws.find(x=>x[0]===id);f?f[1]++:st.ws.push([id,1]);$('sample').hidden=true;all()});
 $('fadd').addEventListener('click',()=>{const id=$('fpick').value,f=st.fl.find(x=>x[0]===id);f?f[1]++:st.fl.push([id,1]);all()});
 document.addEventListener('input',e=>{const el=e.target,i=+el.dataset.i;
@@ -439,6 +450,17 @@ function mrender(){const z=S[st.ship].size;$('mlist').innerHTML=mlist(st.hml,z,'
 function qmrender(){const z=S[st.q.ship].size;$('qmlist').innerHTML=mlist(st.q.hml,z,'qmx');$('qmpick').innerHTML=mopts($('qmsearch').value,z)}
 document.addEventListener('click',e=>{const b=e.target.closest('.mx,.qmx');if(!b)return;if(b.classList.contains('mx')){st.hml.splice(+b.dataset.i,1);mrender();calc()}else{st.q.hml.splice(+b.dataset.i,1);qmrender();quick()}save()});
 
+const DM=[{"id":"comp_armor","n":"Compromised Armor","d":"Panzerung dauerhaft reduziert.","k":"tank"},{"id":"comp_hull","n":"Compromised Hull","d":"Hüllenpunkte dauerhaft reduziert.","k":"tank"},{"id":"degraded_engines","n":"Degraded Engines","d":"Weniger Höchstgeschwindigkeit und Wendigkeit im Kampf.","k":"speed"},{"id":"degraded_drive_field","n":"Degraded Drive Field","d":"Niedrigere Burn-Stufe auf der Karte, größeres Sensorprofil.","k":"log"},{"id":"faulty_grid","n":"Faulty Power Grid","d":"Weniger Flux-Kapazität und Flux-Abbau, größeres Sensorprofil.","k":"flux"},{"id":"unstable_coils","n":"Phase Coil Instability","d":"Schwächere Phase, kürzere Spitzenleistungszeit, schnellerer CR-Verlust.","k":"cr"},{"id":"comp_structure","n":"Structural Damage","d":"Panzerung und Hülle reduziert (schwerer Strukturschaden).","k":"tank"},{"id":"glitched_sensors","n":"Glitched Sensor Array","d":"Waffenreichweite im Kampf reduziert, schwächere Sensoren.","k":"range"},{"id":"malfunctioning_comms","n":"Malfunctioning Comms","d":"Jäger greifen nur auf kürzere Entfernung an.","k":"ftr"},{"id":"defective_manufactory","n":"Defective Manufactory","d":"Jäger langsamer und empfindlicher.","k":"ftr"},{"id":"damaged_deck","n":"Damaged Flight Deck","d":"Ersatzjäger brauchen länger.","k":"ftr"},{"id":"fragile_subsystems","n":"Unreliable Subsystems","d":"Kürzere Spitzenleistungszeit, schnellerer CR-Verlust.","k":"cr"},{"id":"comp_storage","n":"Compromised Storage","d":"Weniger Platz für Crew, Fracht und Treibstoff.","k":"log"},{"id":"increased_maintenance","n":"Increased Maintenance","d":"Höhere Wartungskosten, mehr Mindestcrew, weniger maximale CR.","k":"log"},{"id":"erratic_injector","n":"Erratic Fuel Injector","d":"Höherer Treibstoffverbrauch, schwächerer Null-Flux-Boost.","k":"log"},{"id":"faulty_auto","n":"Faulty Automated Systems","d":"Mehr Mindestcrew, weniger maximale CR.","k":"cr"},{"id":"damaged_mounts","n":"Damaged Weapon Mounts","d":"Langsamer drehende Waffen, mehr Rückstoß, Waffen fallen leichter aus.","k":"weap"},{"id":"degraded_life_support","n":"Degraded Life Support","d":"Weniger Crew-Kapazität und maximale CR.","k":"cr"},{"id":"degraded_shields","n":"Degraded Shields","d":"Schild nimmt mehr Schaden.","k":"shield"},{"id":"destroyed_mounts","n":"Destroyed Weapon Mounts","d":"Einige Waffenslots sind zerstört und nicht nutzbar.","k":"weap"},{"id":"ill_advised","n":"Ill-Advised Modifications","d":"Gefahr kritischer Fehlfunktionen unter Belastung.","k":"weap"}],DMM={};DM.forEach(d=>DMM[d.id]=d);
+const dopts=()=>'<option value="">D-Mod auswählen …</option>'+DM.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(d=>`<option value="${esc(d.id)}">${esc(d.n)}</option>`).join('');
+const dlist=(L,cls)=>L.map((id,i)=>{const d=DMM[id];return d?`<div class="wrow"><div style="align-self:center"><span class="bad">${esc(d.n)}</span><br><span class="mut" style="font-size:13px">${esc(d.d)}</span></div><span></span><button class="x ${cls}" data-i="${i}" aria-label="${esc(d.n)} entfernen">×</button></div>`:''}).join('')||'<p class="mut" style="margin:0">Keine D-Mods, das Schiff ist unbeschädigt.</p>';
+function drender(){$('dlist').innerHTML=dlist(st.dml,'dx');$('qdlist').innerHTML=dlist(st.q.dml,'qdx')}
+$('dpick').innerHTML=dopts();$('qdpick').innerHTML=dopts();
+$('dpick').addEventListener('change',e=>{const id=e.target.value;e.target.value='';if(!DMM[id]||st.dml.includes(id))return;st.dml.push(id);drender();calc();save()});
+$('qdpick').addEventListener('change',e=>{const id=e.target.value;e.target.value='';if(!DMM[id]||st.q.dml.includes(id))return;st.q.dml.push(id);drender();quick();save()});
+document.addEventListener('click',e=>{const b=e.target.closest('.dx,.qdx');if(!b)return;if(b.classList.contains('dx')){st.dml.splice(+b.dataset.i,1);calc()}else{st.q.dml.splice(+b.dataset.i,1);quick()}drender();save()});
+const DTIP={flux:'Faulty Power Grid senkt Flux-Kapazität und -Abbau. Plan mehr Vents ein oder nimm eine sparsamere Waffe.',shield:'Degraded Shields: Das Schild hält weniger aus. Hardened Shields gleicht das teilweise aus.',range:'Glitched Sensor Array verkürzt die Reichweite. Integrated Targeting Unit gleicht das teilweise aus.',tank:'Panzerung oder Hülle sind geschwächt. Das Schiff sollte nicht an vorderster Front kämpfen.',speed:'Degraded Engines: Das Schiff ist langsamer und kommt schwerer aus Gefahr.',weap:'Die Waffen sind beeinträchtigt. Prüf im Refit, welche Slots noch nutzbar sind.',cr:'Kürzere Einsatzzeit oder weniger CR. Lange Kämpfe meiden.',log:'Die Logistik leidet (Wartung, Treibstoff oder Burn).',ftr:'Die Jäger sind geschwächt.'};
+function dtips(L){return[...new Set(L.map(id=>DMM[id]?.k).filter(Boolean))].map(k=>DTIP[k])}
+
 const MODS_OLD=[['itu','Integrated Targeting Unit'],['dtc','Dedicated Targeting Core'],['harden','Hardened Shields'],['stab','Stabilized Shields'],['armor','Heavy Armor'],['bulk','Reinforced Bulkheads'],['mag','Expanded Magazines'],['thrust','Auxiliary Thrusters'],['eccm','ECCM Package'],['pdai','Integrated Point Defense AI']];
 $('qship').innerHTML=shipOpts;$('qwpick').innerHTML=$('wpick').innerHTML;
 
@@ -483,7 +505,7 @@ function quick(){
  let tn=0,ts=0,low=[];q.ws.forEach(([id,n])=>{n=+n||0;if(UT[id]&&n){tn+=n;ts+=TV[UT[id]]*n;if(TV[UT[id]]<=40)low.push(W[id].n)}});const hasT=tn>0;sc[7]=hasT?ts/tn:0;
  if(hasT&&low.length)tips.push(`Laut deinen Tiers schwach: ${low.join(', ')}. Im Rollen-Berater findest du Alternativen.`);
  const wt=[...RW[role],hasT?1.5:0];let score=sc.reduce((a,x,i)=>a+x*wt[i],0)/wt.reduce((a,b)=>a+b,0);
- if(m('armor')&&role==='brawler')score+=3;if(m('mag')&&mis)score+=2;score=Math.min(100,score);if(free<0)score=Math.min(score,30);if(free>s.op*.15){score=Math.min(score,74);tips.unshift('Über 15 % der OP sind ungenutzt. Ein unfertiges Design kommt höchstens auf B-Tier.')}
+ if(m('armor')&&role==='brawler')score+=3;if(m('mag')&&mis)score+=2;score=Math.min(100,score);if(free<0)score=Math.min(score,30);if(free>s.op*.15){score=Math.min(score,74);tips.unshift('Über 15 % der OP sind ungenutzt. Ein unfertiges Design kommt höchstens auf B-Tier.')}if(q.dml.length){score=Math.max(0,score-Math.min(15,q.dml.length*3));tips.push(`${q.dml.length} D-Mod${q.dml.length>1?'s':''}: −${Math.min(15,q.dml.length*3)} Punkte. Mit Restoration (im Refit, kostet Credits) lassen sie sich entfernen.`);dtips(q.dml).forEach(x=>tips.push(x))}
  let t=score>=90?'S':score>=80?'A':score>=70?'B':score>=60?'C':score>=45?'D':'F';if(free<0||!n0&&role!=='carrier')t='F';
  const col={S:'#ffd23f',A:'#5be08f',B:'#3fd6e0',C:'#9bb8ff',D:'#ffa36b',F:'#ff5f3d'}[t];
  $('qtier').textContent=t;$('qtier').style.background=col;
@@ -496,7 +518,7 @@ function qsync(){const q=st.q;$('qrole').value=q.role;$('qship').value=q.ship;['
 $('qrole').addEventListener('change',e=>{st.q.role=e.target.value;quick();save()});
 $('qship').addEventListener('change',e=>{st.q.ship=e.target.value;qmrender();quick();save()});
 $('qwadd').addEventListener('click',()=>{const id=$('qwpick').value;if(!W[id])return;const f=st.q.ws.find(x=>x[0]===id);f?f[1]++:st.q.ws.push([id,1]);qwlist();quick();save()});
-$('qfrom').addEventListener('click',()=>{Object.assign(st.q,{ship:st.ship,ws:st.ws.map(x=>[...x]),vents:st.vents,caps:st.caps,hml:[...st.hml]});qsync();qwlist();quick();save()});
+$('qfrom').addEventListener('click',()=>{Object.assign(st.q,{ship:st.ship,ws:st.ws.map(x=>[...x]),vents:st.vents,caps:st.caps,hml:[...st.hml],dml:[...st.dml]});drender();qsync();qwlist();quick();save()});
 document.addEventListener('input',e=>{const el=e.target;
  if(el.classList.contains('qwc')){st.q.ws[+el.dataset.i][1]=+el.value||0;quick();save()}
  else if(['qvents','qcaps'].includes(el.id)){st.q[el.id.slice(1)]=+el.value||0;quick();save()}
@@ -556,7 +578,7 @@ function wopts(q){q=(q||'').toLowerCase().trim();const ok=w=>!q||w.n.toLowerCase
  const h=Object.keys(TY).map(t=>{const L=D.w.filter(w=>w.t===t&&ok(w)).sort((a,b)=>a.n.localeCompare(b.n));return L.length?`<optgroup label="${TY[t][0]}">`+L.map(w=>`<option value="${esc(w.id)}">${esc(w.n)} (${fmt(w.op)} OP${w.pd?', PD':''})${UT[w.id]?' · '+UT[w.id]:''}</option>`).join('')+'</optgroup>':''}).join('');
  return h||'<option value="" disabled>Keine Waffe gefunden</option>'}
 [['wsearch','wpick'],['qwsearch','qwpick']].forEach(([i,p])=>{$(i).addEventListener('input',e=>{$(p).innerHTML=wopts(e.target.value)});$(i).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$(p==='wpick'?'wadd':'qwadd').click()}})});
-const start=d=>{if(d&&d.ship){const q0=st.q,r0=st.r;st=Object.assign(st,d);if(!st.q)st.q=q0;if(!st.r)st.r=r0;if(d.ut&&!Object.keys(UT).length)UT=d.ut}st.ut=UT;$('tio').value=JSON.stringify(UT);if(!Array.isArray(st.hml))st.hml=[];if(!Array.isArray(st.q.hml))st.q.hml=(st.q.mods||[]).map(k=>MAP[k]).filter(Boolean);syncInputs();mrender();qsync();rsync();ttab();rolle();qwlist();tab(st.tab||'loadout');all();quick()};
+const start=d=>{if(d&&d.ship){const q0=st.q,r0=st.r;st=Object.assign(st,d);if(!st.q)st.q=q0;if(!st.r)st.r=r0;if(d.ut&&!Object.keys(UT).length)UT=d.ut}st.ut=UT;$('tio').value=JSON.stringify(UT);if(!Array.isArray(st.hml))st.hml=[];if(!Array.isArray(st.dml))st.dml=[];if(!Array.isArray(st.q.dml))st.q.dml=[];if(!Array.isArray(st.q.hml))st.q.hml=(st.q.mods||[]).map(k=>MAP[k]).filter(Boolean);syncInputs();mrender();qsync();rsync();drender();ttab();rolle();qwlist();tab(st.tab||'loadout');all();quick()};
 h?.ready?h.ready(start):start(h?.data??{});
 }</script>
 </body></html>
