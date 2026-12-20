@@ -42,9 +42,11 @@ main{padding-block:20px 48px}
 .verdict{border-left:4px solid var(--ac);padding:8px 12px;background:var(--bg);border-radius:0 8px 8px 0;margin:10px 0}
 .verdict.w{border-color:var(--hot)}
 [hidden]{display:none!important}
+.stackin{display:grid;gap:10px;max-width:360px;margin-bottom:8px}.stackin label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
+.srch{width:100%;margin-bottom:6px}
 .tier{display:flex;align-items:center;gap:18px;margin-bottom:12px}.tier b{font-family:Orbitron,sans-serif;font-size:72px;line-height:1;width:120px;height:120px;display:grid;place-items:center;border-radius:14px;color:#0a1a1d}
 </style>
-<header><div class="wrap"><div><h1>Starsector Helfer</h1><p>Rechnet mit den Werten aus deinen Spieldateien (weapon_data.csv, ship_data.csv)</p></div>
+<header><div class="wrap"><div><h1>Starsector Helfer</h1><p>Rechnet mit den Werten aus deinen Spieldateien (weapon_data.csv, ship_data.csv, hull_mods.csv)</p></div>
 <nav role="tablist"><button role="tab" id="t-loadout" aria-selected="true">Loadout &amp; Flux</button><button role="tab" id="t-flotte" aria-selected="false">Flotte</button><button role="tab" id="t-quick" aria-selected="false">Quick Checker</button><button role="tab" id="t-rolle" aria-selected="false">Rollen &amp; Tiers</button><button role="tab" id="t-scan" aria-selected="false">Screenshot-Leser</button><button role="tab" id="t-spick" aria-selected="false">Spickzettel</button></nav></div></header>
 <main class="wrap">
 
@@ -54,16 +56,18 @@ main{padding-block:20px 48px}
 <div class="row"><select id="ship" aria-label="Schiff" style="flex:1"></select></div>
 <div class="stats" id="shipstats"></div>
 <h2 style="font-size:20px;margin-top:16px">Waffen</h2>
-<div class="row"><select id="wpick" aria-label="Waffe hinzufügen" style="flex:1"></select><button id="wadd">Hinzufügen</button></div>
+<input id="wsearch" class="srch" type="search" placeholder="Waffe suchen, z. B. mauler oder PD" aria-label="Waffe suchen"><div class="row"><select id="wpick" aria-label="Waffe hinzufügen" style="flex:1"></select><button id="wadd">Hinzufügen</button></div>
 <div id="wlist"></div>
 <p class="mut" id="sample">Beispiel-Loadout zum Start. Die Montageplätze (Typ und Größe) prüft der Rechner nicht, dafür fehlen die .wpn- und .ship-Dateien.</p>
-<h2 style="font-size:20px;margin-top:16px">Vents, Kondensatoren, Hullmods</h2>
-<div class="row">
-<label>Flux-Vents (+10 Abbau/s)<input id="vents" type="number" min="0" value="10" style="width:120px"></label>
-<label>Kondensatoren (+200 Flux)<input id="caps" type="number" min="0" value="0" style="width:120px"></label>
-<label>Hullmods (OP)<input id="hm" type="number" min="0" value="0" style="width:120px"></label>
+<h2 style="font-size:20px;margin-top:16px">Kondensatoren, Vents, Hullmods</h2>
+<div class="stackin">
+<label>Kondensatoren (je +200 Flux-Kapazität, 1 OP)<input id="caps" type="number" min="0" value="0"></label>
+<label>Flux-Vents (je +10 Flux-Abbau/s, 1 OP)<input id="vents" type="number" min="0" value="10"></label>
 </div>
 <p class="mut" id="vcmax"></p>
+<h3 style="font-size:16px;margin:12px 0 6px">Hullmods</h3>
+<input id="msearch" class="srch" type="search" placeholder="Hullmod suchen, z. B. shield, range oder logistik" aria-label="Hullmod suchen"><div class="row"><select id="mpick" aria-label="Hullmod hinzufügen" style="flex:1"></select><button id="madd">Hinzufügen</button></div>
+<div id="mlist"></div>
 <label class="row" style="font-size:15px"><input id="shon" type="checkbox" checked style="min-height:auto;width:20px;height:20px"> Schild ist beim Feuern oben (Unterhalt mitrechnen)</label>
 </div>
 
@@ -226,16 +230,16 @@ main{padding-block:20px 48px}
 <option value="civil">Frachter / Zivil mit Selbstschutz</option>
 </select></label></div>
 <div class="row"><label style="flex:1">Schiff<select id="qship"></select></label></div>
-<div class="row"><select id="qwpick" aria-label="Waffe hinzufügen" style="flex:1"></select><button id="qwadd">Hinzufügen</button></div>
+<input id="qwsearch" class="srch" type="search" placeholder="Waffe suchen" aria-label="Waffe suchen"><div class="row"><select id="qwpick" aria-label="Waffe hinzufügen" style="flex:1"></select><button id="qwadd">Hinzufügen</button></div>
 <div id="qwlist"></div>
-<div class="row" style="margin-top:8px">
-<label>Vents<input id="qvents" type="number" min="0" value="0" style="width:100px"></label>
-<label>Kondensatoren<input id="qcaps" type="number" min="0" value="0" style="width:100px"></label>
-<label>Hullmods (OP gesamt)<input id="qhm" type="number" min="0" value="0" style="width:120px"></label>
+<div class="stackin" style="margin-top:8px">
+<label>Kondensatoren<input id="qcaps" type="number" min="0" value="0"></label>
+<label>Vents<input id="qvents" type="number" min="0" value="0"></label>
 </div>
-<h3 style="font-size:16px;margin-top:12px">Upgrades (Hullmods)</h3>
-<div class="mods" id="qmods"></div>
-<p class="mut">Die OP-Kosten der Hullmods trägst du oben als Summe ein, wie sie im Refit-Bildschirm steht. Mit der Datei hull_mods.csv kann ich das automatisch machen.</p>
+<h3 style="font-size:16px;margin:12px 0 6px">Hullmods</h3>
+<input id="qmsearch" class="srch" type="search" placeholder="Hullmod suchen, z. B. shield, range oder logistik" aria-label="Hullmod suchen"><div class="row"><select id="qmpick" aria-label="Hullmod hinzufügen" style="flex:1"></select><button id="qmadd">Hinzufügen</button></div>
+<div id="qmlist"></div>
+<p class="mut">Die OP-Kosten der Hullmods kommen aus hull_mods.csv und passen sich der Schiffsgröße an. Die genauen Effekte (z. B. wie viel mehr Reichweite) stehen nicht in der Datei, sie fließen nur als Bonus in die Wertung ein.</p>
 <div class="row"><button id="qfrom">Aus Loadout-Tab übernehmen</button></div>
 </div>
 <div class="pan">
@@ -256,8 +260,8 @@ const W={},S={};D.w.forEach(w=>W[w.id]=w);D.s.forEach(s=>S[s.id]=s);
 const TY={KINETIC:['Kinetisch',2,.5],HIGH_EXPLOSIVE:['Explosiv',.5,2],ENERGY:['Energie',1,1],FRAGMENTATION:['Splitter',.25,.25]};
 const VMAX={'Fregatte':10,'Zerstörer':20,'Kreuzer':30,'Großkampfschiff':50};
 const SH={FRONT:'Frontschild',OMNI:'Rundumschild',PHASE:'Phase/Spezial',NONE:'kein Schild'};
-let st={ship:'hammerhead',ws:[['heavymauler',1],['heavyac',1],['lightmg',2],['harpoon',2]],vents:15,caps:0,hm:0,shon:true,
-q:{role:'line',ship:'hammerhead',ws:[['heavymauler',1],['heavyac',1],['lightmg',2],['harpoon',2]],vents:15,caps:0,hm:0,mods:[]},r:{ship:'hammerhead',role:'auto'},ut:{},fl:[['hammerhead',1],['wolf',1],['lasher',1],['dram',1]],ly:20,days:60,psup:100,pfuel:25,tab:'loadout'};
+let st={ship:'hammerhead',ws:[['heavymauler',1],['heavyac',1],['lightmg',2],['harpoon',2]],vents:15,caps:0,hm:0,hml:['targetingunit'],shon:true,
+q:{role:'line',ship:'hammerhead',ws:[['heavymauler',1],['heavyac',1],['lightmg',2],['harpoon',2]],vents:15,caps:0,hm:0,mods:[],hml:['targetingunit']},r:{ship:'hammerhead',role:'auto'},ut:{},fl:[['hammerhead',1],['wolf',1],['lasher',1],['dram',1]],ly:20,days:60,psup:100,pfuel:25,tab:'loadout'};
 const h=window.claude?.hot;
 const save=()=>{h?.snapshot(()=>st)};
 
@@ -276,14 +280,14 @@ function calc(){
  const v=Math.max(0,+st.vents||0),c=Math.max(0,+st.caps||0);
  $('vents').classList.toggle('bad',v>mx);$('caps').classList.toggle('bad',c>mx);
  $('shipstats').innerHTML=[[fmt(s.op),'OP'],[fmt(s.fx),'Flux-Kapazität'],[fmt(s.ds),'Flux-Abbau/s'],[fmt(s.hp),'Hülle'],[fmt(s.ar),'Panzer'],[fmt(s.sp),'Speed'],[SH[s.sh]||s.sh,'Verteidigung'],[s.bays?fmt(s.bays):'0','Hangars']].map(([a,b])=>`<div><b>${esc(a)}</b><span>${b}</span></div>`).join('');
- let op=v+c+(+st.hm||0),fl=0,dsh=0,dar=0,ms=0,rows='';
+ const mw=modWarn(st.hml,s);let op=v+c+modOP(st.hml,s.size),fl=0,dsh=0,dar=0,ms=0,rows='';
  st.ws.forEach(([id,n])=>{const w=W[id];if(!w)return;n=Math.max(0,+n||0);const t=TY[w.t]||['?',1,1];op+=w.op*n;fl+=w.fl*n;if(!w.ammo){dsh+=w.d*t[1]*n;dar+=w.d*t[2]*n}else ms+=w.tot*n;
   const eff=w.fl>0&&w.d>0?w.fl/(w.d*t[1]):null;
   rows+=`<tr><td>${n}× ${esc(w.n)}</td><td>${t[0]}</td><td class="num">${fmt(w.r)}</td><td class="num">${w.ax?'≈':''}${w.ammo?`${fmt(w.tot*n)} gesamt <span class="mut">(${fmt(w.ammo*n)} Schuss)</span>`:fmt(w.d*n)}</td><td class="num">${w.ax?'≈':''}${fmt(w.fl*n)}</td><td class="num">${eff==null?'–':fmt(eff,2)}</td><td class="num">${fmt(w.op*n)}</td></tr>`});
  $('wtab').innerHTML=rows||'<tr><td colspan="7" class="mut">Keine Waffen</td></tr>';
  $('opbar').style.width=Math.min(100,op/s.op*100)+'%';$('opbar').style.background=op>s.op?'var(--hot)':'';
  $('optxt').innerHTML=`<b>${fmt(op)}</b> von ${fmt(s.op)} OP belegt`+(op>s.op?` <span class="bad">(${fmt(op-s.op)} zu viel)</span>`:` <span class="mut">(${fmt(s.op-op)} frei)</span>`);
- const diss=s.ds+v*10,cap=s.fx+c*200,up=(st.shon&&s.sh!=='NONE'&&s.sh!=='PHASE')?(s.su||0)*s.ds:0;
+ const diss=s.ds+v*10,cap=s.fx+c*200,up=(st.shon&&s.sh!=='NONE'&&s.sh!=='PHASE'&&!st.hml.includes('shield_shunt'))?(s.su||0)*s.ds:0;
  const net=fl+up-diss;
  $('net').textContent=(net>0?'+':'')+fmt(net)+'/s';$('net').className=net>0?'bad':'good';
  $('netsub').textContent=`Waffen ${fmt(fl)} + Schild ${up?'≈':''}${fmt(up)} − Abbau ${fmt(diss)}`;
@@ -293,6 +297,7 @@ function calc(){
  $('dsh').textContent=fmt(dsh);$('dar').textContent=fmt(dar);$('msl').textContent=ms?`Dazu Raketen mit ${fmt(ms)} Schaden insgesamt (begrenzte Munition, nicht in Schaden/s enthalten).`:'';
  const msg=[];let warn=false;
  if(op>s.op){warn=true;msg.push('Zu viele OP verplant. Nimm eine Waffe raus oder reduziere Vents/Kondensatoren.')}
+ mw.forEach(x=>{warn=true;msg.unshift(x)});
  if(v>mx||c>mx){warn=true;msg.push(`Mehr als ${mx} Vents oder Kondensatoren geht ohne Skills nicht.`)}
  if(net>0&&t<10){warn=true;msg.push('Das Schiff überlädt sich bei Dauerfeuer in unter 10 Sekunden, ganz ohne gegnerische Treffer. Mehr Vents oder eine sparsamere Waffe.')}
  else if(net>0&&t<25)msg.push('Läuft bei Dauerfeuer langsam voll. Für kurze Feuerstöße okay, die KI muss aber zwischendurch Pausen machen.');
@@ -300,6 +305,7 @@ function calc(){
  if(st.ws.length&&dsh>0&&dar>0){const r=dsh/dar;if(r>3)msg.push('Fast nur Anti-Schild-Schaden. Gegen Panzer fehlt dir etwas Explosives (HE).');if(r<1/3)msg.push('Fast nur Anti-Panzer-Schaden. Ohne Kinetik kommst du schlecht durch Schilde.')}
  if(st.ws.length&&!st.ws.some(([id])=>W[id]?.pd))msg.push('Keine Punktverteidigung (PD) dabei: Raketen und Jäger treffen ungestört.');
  if(op<s.op-5&&s.op)msg.push(`${fmt(s.op-op)} OP frei. Steck sie in Vents oder Hullmods.`);
+ if(!st.hml.length)msg.push('Noch keine Hullmods. Bei Kampfschiffen lohnt sich fast immer Integrated Targeting Unit (oder Dedicated Targeting Core ab Kreuzer).');
  $('verdict').innerHTML=msg.map((m,i)=>`<div class="verdict${warn&&i===0?' w':''}">${esc(m)}</div>`).join('');
 }
 function fleet(){
@@ -319,16 +325,16 @@ function fleet(){
  $('fverdict').innerHTML=m.map((x,i)=>`<div class="verdict${w&&i===0?' w':''}">${esc(x)}</div>`).join('');
 }
 function tab(t){st.tab=t;['loadout','flotte','quick','rolle','scan','spick'].forEach(k=>{$('p-'+k).hidden=k!==t;$('t-'+k).setAttribute('aria-selected',k===t)})}
-function syncInputs(){$('ship').value=st.ship;['vents','caps','hm','ly','days','psup','pfuel'].forEach(k=>$(k).value=st[k]);$('shon').checked=st.shon}
+function syncInputs(){$('ship').value=st.ship;['vents','caps','ly','days','psup','pfuel'].forEach(k=>$(k).value=st[k]);$('shon').checked=st.shon}
 function all(){wlist();calc();fleet();save()}
 ['t-loadout','t-flotte','t-quick','t-rolle','t-scan','t-spick'].forEach(id=>$(id).addEventListener('click',()=>{tab(id.slice(2));save()}));
-$('ship').addEventListener('change',e=>{st.ship=e.target.value;all()});
-$('wadd').addEventListener('click',()=>{const id=$('wpick').value,f=st.ws.find(x=>x[0]===id);f?f[1]++:st.ws.push([id,1]);$('sample').hidden=true;all()});
+$('ship').addEventListener('change',e=>{st.ship=e.target.value;mrender();all()});
+$('wadd').addEventListener('click',()=>{const id=$('wpick').value;if(!W[id])return;const f=st.ws.find(x=>x[0]===id);f?f[1]++:st.ws.push([id,1]);$('sample').hidden=true;all()});
 $('fadd').addEventListener('click',()=>{const id=$('fpick').value,f=st.fl.find(x=>x[0]===id);f?f[1]++:st.fl.push([id,1]);all()});
 document.addEventListener('input',e=>{const el=e.target,i=+el.dataset.i;
  if(el.classList.contains('wc')){st.ws[i][1]=+el.value||0;calc();save();return}
  if(el.classList.contains('fc')){st.fl[i][1]=+el.value||0;fleet();save();return}
- if(['vents','caps','hm','ly','days','psup','pfuel'].includes(el.id)){st[el.id]=+el.value||0;calc();fleet();save()}
+ if(['vents','caps','ly','days','psup','pfuel'].includes(el.id)){st[el.id]=+el.value||0;calc();fleet();save()}
  if(el.id==='shon'){st.shon=el.checked;calc();save()}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.classList.contains('wx')){st.ws.splice(+b.dataset.i,1);all()}
@@ -403,9 +409,39 @@ function fana(){const L=[];st.fl.forEach(([id,n])=>{const s=S[id];n=Math.max(0,+
  <div class="mut" style="margin-bottom:6px">Rollen laut Rollen-Berater: ${Object.entries(rl).map(([r,n])=>`${n}× ${RN[r]}`).join(', ')}</div>`+
  tip.map(([k,x])=>`<div class="verdict${k==='b'?' w':''}">${k==='g'?'✓ ':''}${esc(x)}</div>`).join('');}
 
-const MODS=[['itu','Integrated Targeting Unit'],['dtc','Dedicated Targeting Core'],['harden','Hardened Shields'],['stab','Stabilized Shields'],['armor','Heavy Armor'],['bulk','Reinforced Bulkheads'],['mag','Expanded Magazines'],['thrust','Auxiliary Thrusters'],['eccm','ECCM Package'],['pdai','Integrated Point Defense AI']];
+const H=[{"id":"advancedshieldemitter","n":"Accelerated Shields","c":[3,6,9,15],"cat":"Shields","sh":"Increases shield turn rate and extension speed.","dock":false},{"id":"adaptive_coils","n":"Adaptive Phase Coils","c":[5,10,15,25],"cat":"Phase","sh":"Reduces impact of hard flux level on top speed while phased.","dock":false},{"id":"advancedoptics","n":"Advanced Optics","c":[5,10,15,25],"cat":"Weapons","sh":"Increases beam weapon range.","dock":false},{"id":"turretgyros","n":"Advanced Turret Gyros","c":[2,4,6,10],"cat":"Weapons","sh":"Increases turret turn rate.","dock":false},{"id":"armoredweapons","n":"Armored Weapon Mounts","c":[3,6,9,15],"cat":"Weapons","sh":"Makes weapons harder to disable, reduces recoil.","dock":false},{"id":"autorepair","n":"Automated Repair Unit","c":[3,6,9,15],"cat":"Defenses","sh":"Increases weapon repair rate in combat.","dock":false},{"id":"auxiliarythrusters","n":"Auxiliary Thrusters","c":[4,8,12,20],"cat":"Engines","sh":"Increases maneuverability.","dock":false},{"id":"ballistic_rangefinder","n":"Ballistic Rangefinder","c":[5,10,15,25],"cat":"Weapons","sh":"Increases base range of small and medium weapons in ballistic slots.","dock":false},{"id":"blast_doors","n":"Blast Doors","c":[4,8,12,20],"cat":"Defenses","sh":"Increases hull integrity, reduces crew casualties.","dock":false},{"id":"converted_hangar","n":"Converted Hangar","c":[0,10,10,10],"cat":"Fighters","sh":"Improvised fighter bay for non-carriers.","dock":false},{"id":"converted_fighterbay","n":"Converted Fighter Bay","c":[2,4,6,10],"cat":"Fighters","sh":"Converts built-in fighter bays into improvised cargo holds.","dock":true},{"id":"dedicated_targeting_core","n":"Dedicated Targeting Core","c":[0,0,15,25],"cat":"Weapons","sh":"Increases weapon range, more so for larger ships.","dock":false},{"id":"defensive_targeting_array","n":"Defensive Targeting Array","c":[2,4,6,10],"cat":"Fighters","sh":"Increases fighter PD damage, reduces fighter roam range to zero.","dock":false},{"id":"eccm","n":"ECCM Package","c":[5,8,15,20],"cat":"Weapons","sh":"Improves missile speed and guidance, reduces effect of enemy Electronic Warfare.","dock":false},{"id":"ecm","n":"ECM Package","c":[6,12,18,24],"cat":"Weapons","sh":"Increases ship's ECM rating.","dock":false},{"id":"escort_package","n":"Escort Package","c":[0,7,15,0],"cat":"Special","sh":"Increases maneuverability, top speed, and weapon range when near larger friendly ship.","dock":false},{"id":"expanded_deck_crew","n":"Expanded Deck Crew","c":[5,10,15,25],"cat":"Fighters","sh":"Improves fighter replacement rate, increases crew requirements.","dock":false},{"id":"magazines","n":"Expanded Magazines","c":[3,5,7,10],"cat":"Weapons","sh":"Increases ammo/charges for ballistic and energy weapons.","dock":false},{"id":"missleracks","n":"Expanded Missile Racks","c":[8,12,20,30],"cat":"Weapons","sh":"Increases missile weapon ammo.","dock":false},{"id":"extendedshieldemitter","n":"Extended Shields","c":[4,8,12,20],"cat":"Shields","sh":"Increases maximum shield arc.","dock":false},{"id":"fluxcoil","n":"Flux Coil Adjunct","c":[4,8,12,20],"cat":"Special","sh":"Increases flux capacity.","dock":false},{"id":"fluxdistributor","n":"Flux Distributor","c":[4,8,12,20],"cat":"Special","sh":"Increases flux dissipation.","dock":false},{"id":"shield_shunt","n":"Shield Shunt","c":[3,5,7,10],"cat":"Special","sh":"Removes shields, increases armor.","dock":false},{"id":"frontshield","n":"Makeshift Shield Generator","c":[5,10,15,25],"cat":"Shields","sh":"Installs basic shields on shieldless ship.","dock":false},{"id":"missile_autoloader","n":"Missile Autoloader","c":[8,12,20,30],"cat":"Weapons","sh":"Reloads missile weapons in small missile mounts","dock":false},{"id":"hardenedshieldemitter","n":"Hardened Shields","c":[5,10,15,25],"cat":"Shields","sh":"Reduces damage taken by shields.","dock":false},{"id":"hardened_subsystems","n":"Hardened Subsystems","c":[5,10,15,25],"cat":"Special","sh":"Increases peak time, CR degrades more slowly.","dock":false},{"id":"heavyarmor","n":"Heavy Armor","c":[8,15,20,40],"cat":"Defenses","sh":"Increases armor.","dock":false},{"id":"high_scatter_amp","n":"High Scatter Amplifier","c":[4,8,12,20],"cat":"Weapons","sh":"Reduces beam range; beams deal more damage and apply hard flux to shields.","dock":false},{"id":"pointdefenseai","n":"Integrated Point Defense AI","c":[3,6,9,15],"cat":"Weapons","sh":"PD ignores decoy flares, improved target leading, more damage to missiles.","dock":false},{"id":"targetingunit","n":"Integrated Targeting Unit","c":[4,8,15,25],"cat":"Weapons","sh":"Increases weapon range, more so for larger ships.","dock":false},{"id":"nav_relay","n":"Nav Relay","c":[10,15,20,25],"cat":"Engines","sh":"Increases top speed of deployed ships.","dock":false},{"id":"neural_interface","n":"Neural Interface","c":[3,6,9,15],"cat":"Special","sh":"Allows rapid switching between ships, resets system cooldown and adds a charge.","dock":false},{"id":"neural_integrator","n":"Neural Integrator","c":[3,6,9,15],"cat":"Special","sh":"Specialized Neural Interface for automated ships.","dock":false},{"id":"frontemitter","n":"Shield Conversion - Front","c":[3,5,8,12],"cat":"Shields","sh":"Converts omni shield to front, extends arc.","dock":false},{"id":"adaptiveshields","n":"Shield Conversion - Omni","c":[3,5,8,12],"cat":"Shields","sh":"Converts front shield to omni, reduces arc.","dock":false},{"id":"operations_center","n":"Operations Center","c":[30,30,30,30],"cat":"Special","sh":"Increases command point recovery rate when on flagship.","dock":false},{"id":"phase_anchor","n":"Phase Anchor","c":[10,20,30,50],"cat":"Phase","sh":"Increases flux dissipation and weapon recharge while phased, emergency dive maneuver.","dock":false},{"id":"reinforcedhull","n":"Reinforced Bulkheads","c":[5,10,15,30],"cat":"Defenses","sh":"Increases hull integrity; ship almost always recoverable if lost.","dock":false},{"id":"fluxbreakers","n":"Resistant Flux Conduits","c":[3,6,9,15],"cat":"Special","sh":"Reduces EMP damage taken, improves venting speed.","dock":false},{"id":"safetyoverrides","n":"Safety Overrides","c":[15,30,45,70],"cat":"Special","sh":"Drastic improvement in performance, much lower peak time.","dock":false},{"id":"stabilizedshieldemitter","n":"Stabilized Shields","c":[3,6,9,15],"cat":"Shields","sh":"Reduces flux upkeep for shields.","dock":false},{"id":"unstable_injector","n":"Unstable Injector","c":[5,10,15,25],"cat":"Engines","sh":"Increases speed, reduces weapon range.","dock":false},{"id":"additional_berthing","n":"Additional Berthing","c":[5,10,15,25],"cat":"Logistics","sh":"Increases crew capacity.","dock":true},{"id":"augmentedengines","n":"Augmented Drive Field","c":[8,16,24,40],"cat":"Logistics","sh":"Increases maximum burn level.","dock":true},{"id":"auxiliary_fuel_tanks","n":"Auxiliary Fuel Tanks","c":[5,10,15,25],"cat":"Logistics","sh":"Increases fuel capacity.","dock":true},{"id":"efficiency_overhaul","n":"Efficiency Overhaul","c":[3,6,9,15],"cat":"Logistics","sh":"Reduces ongoing costs and enables more deployments.","dock":true},{"id":"expanded_cargo_holds","n":"Expanded Cargo Holds","c":[5,10,15,25],"cat":"Logistics","sh":"Increases cargo capacity.","dock":true},{"id":"hiressensors","n":"High Resolution Sensors","c":[4,6,9,15],"cat":"Logistics","sh":"Increases fleet's sensor range.","dock":true},{"id":"insulatedengine","n":"Insulated Engine Assembly","c":[3,6,9,15],"cat":"Engines","sh":"Makes engines harder to disable, lowers sensor profile.","dock":true},{"id":"militarized_subsystems","n":"Militarized Subsystems","c":[4,8,12,20],"cat":"Special","sh":"Removes sensor penalties, increases maximum burn level, increases crew required.","dock":true},{"id":"recovery_shuttles","n":"Recovery Shuttles","c":[3,6,9,15],"cat":"Fighters","sh":"Reduces fleetwide fighter pilot casualties.","dock":true},{"id":"solar_shielding","n":"Solar Shielding","c":[3,6,9,15],"cat":"Defenses","sh":"Reduces effect of being in corona and energy damage taken.","dock":true},{"id":"surveying_equipment","n":"Surveying Equipment","c":[5,10,15,25],"cat":"Logistics","sh":"Reduces resource requirements for surveying.","dock":true}],HM={};H.forEach(h=>HM[h.id]=h);
+const SZI={'Fregatte':0,'Zerstörer':1,'Kreuzer':2,'Großkampfschiff':3},SZP={'Fregatte':'Fregatten','Zerstörer':'Zerstörer','Kreuzer':'Kreuzer','Großkampfschiff':'Großkampfschiffe'};
+const HCAT={Shields:'Schilde',Phase:'Phase',Weapons:'Waffen',Defenses:'Verteidigung',Engines:'Antrieb',Fighters:'Jäger',Logistics:'Logistik',Special:'Spezial',Support:'Unterstützung'};
+const MAP={itu:'targetingunit',dtc:'dedicated_targeting_core',harden:'hardenedshieldemitter',stab:'stabilizedshieldemitter',armor:'heavyarmor',bulk:'reinforcedhull',mag:'magazines',thrust:'auxiliarythrusters',eccm:'eccm',pdai:'pointdefenseai'};
+const hcost=(id,z)=>HM[id]?HM[id].c[SZI[z]]:0;
+const modOP=(L,z)=>L.reduce((a,id)=>a+hcost(id,z),0);
+function mopts(q,z){q=(q||'').toLowerCase().trim();const ok=h=>!q||h.n.toLowerCase().includes(q)||h.sh.toLowerCase().includes(q)||(HCAT[h.cat]||h.cat).toLowerCase().includes(q);
+ const cats=[...new Set(H.map(h=>h.cat))];const out=cats.map(c=>{const L=H.filter(h=>h.cat===c&&ok(h)).sort((a,b)=>a.n.localeCompare(b.n));return L.length?`<optgroup label="${esc(HCAT[c]||c)}">`+L.map(h=>{const k=hcost(h.id,z);return `<option value="${esc(h.id)}"${k?'':' disabled'}>${esc(h.n)} (${k?k+' OP':'nicht für '+SZP[z]})</option>`}).join('')+'</optgroup>':''}).join('');
+ return out||'<option value="" disabled>Kein Hullmod gefunden</option>'}
+function mlist(L,z,cls){return L.map((id,i)=>{const h=HM[id];if(!h)return'';const k=hcost(id,z);return `<div class="wrow"><div style="align-self:center">${esc(h.n)} <span class="mut">${k?k+' OP':'passt nicht auf '+SZP[z]}${h.dock?', nur im Dock':''}</span><br><span class="mut" style="font-size:13px">${esc(h.sh)}</span></div><span></span><button class="x ${cls}" data-i="${i}" aria-label="${esc(h.n)} entfernen">×</button></div>`}).join('')||'<p class="mut" style="margin:0">Noch keine Hullmods.</p>'}
+function modWarn(L,s){const w=[],has=id=>L.includes(id);
+ L.forEach(id=>{if(HM[id]&&!hcost(id,s.size))w.push(`${HM[id].n} passt nicht auf ${SZP[s.size]}.`)});
+ if(has('targetingunit')&&has('dedicated_targeting_core'))w.push('Integrated Targeting Unit und Dedicated Targeting Core lassen sich nicht kombinieren.');
+ if(has('frontemitter')&&has('adaptiveshields'))w.push('Shield Conversion - Front und - Omni schließen sich aus.');
+ if(has('frontshield')&&s.sh!=='NONE')w.push('Makeshift Shield Generator ist nur für Schiffe ohne Schild.');
+ if((has('shield_shunt')||has('frontemitter')||has('adaptiveshields')||has('extendedshieldemitter')||has('hardenedshieldemitter')||has('stabilizedshieldemitter')||has('advancedshieldemitter'))&&(s.sh==='NONE'||s.sh==='PHASE')&&!has('frontshield'))w.push('Das Schiff hat kein normales Schild, Schild-Hullmods bringen hier nichts.');
+ if(has('frontemitter')&&s.sh==='FRONT')w.push('Shield Conversion - Front ist für Schiffe mit Rundumschild gedacht.');
+ if(has('adaptiveshields')&&s.sh==='OMNI')w.push('Shield Conversion - Omni ist für Schiffe mit Frontschild gedacht.');
+ if(has('shield_shunt')&&L.some(id=>/shield/.test(id)&&id!=='shield_shunt'))w.push('Shield Shunt entfernt das Schild, andere Schild-Hullmods sind dann nutzlos.');
+ if(has('safetyoverrides')&&s.size==='Großkampfschiff')w.push('Safety Overrides geht nicht auf Großkampfschiffen.');
+ return w}
+function mpicker(p,get,set,z){const S_=$(p+'msearch'),P=$(p+'mpick');P.innerHTML=mopts(S_.value,z())}
+[['','ship'],['q','q']].forEach(([p])=>{const get=()=>p?st.q.hml:st.hml,z=()=>S[p?st.q.ship:st.ship].size,re=()=>{$(p+'mpick').innerHTML=mopts($(p+'msearch').value,z())};
+ $(p+'msearch').addEventListener('input',re);
+ const add=()=>{const id=$(p+'mpick').value;if(!HM[id]||get().includes(id))return;get().push(id);if(p){qmrender();quick()}else{mrender();calc()}save()};
+ $(p+'madd').addEventListener('click',add);$(p+'msearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}})});
+function mrender(){const z=S[st.ship].size;$('mlist').innerHTML=mlist(st.hml,z,'mx');$('mpick').innerHTML=mopts($('msearch').value,z)}
+function qmrender(){const z=S[st.q.ship].size;$('qmlist').innerHTML=mlist(st.q.hml,z,'qmx');$('qmpick').innerHTML=mopts($('qmsearch').value,z)}
+document.addEventListener('click',e=>{const b=e.target.closest('.mx,.qmx');if(!b)return;if(b.classList.contains('mx')){st.hml.splice(+b.dataset.i,1);mrender();calc()}else{st.q.hml.splice(+b.dataset.i,1);qmrender();quick()}save()});
+
+const MODS_OLD=[['itu','Integrated Targeting Unit'],['dtc','Dedicated Targeting Core'],['harden','Hardened Shields'],['stab','Stabilized Shields'],['armor','Heavy Armor'],['bulk','Reinforced Bulkheads'],['mag','Expanded Magazines'],['thrust','Auxiliary Thrusters'],['eccm','ECCM Package'],['pdai','Integrated Point Defense AI']];
 $('qship').innerHTML=shipOpts;$('qwpick').innerHTML=$('wpick').innerHTML;
-$('qmods').innerHTML=MODS.map(([k,n])=>`<label><input type="checkbox" id="qm-${k}" data-m="${k}"> ${n}</label>`).join('');
+
 const RW={line:[1,2,1.5,2,1,1,1],brawler:[1,1.5,1.5,2.5,.7,.5,1.2],range:[1,2,1,1.5,1,2,1],missile:[1,.8,1,2,1,.5,.7],carrier:[1,.5,.3,.5,2,.3,.8],phase:[1,1.5,1,2,.3,.5,1],civil:[1,.5,.2,.5,1.5,.2,.5]};
 const BAND={line:[.8,1.3],brawler:[.9,1.6],range:[.6,1.1],missile:[.2,1],carrier:[0,1],phase:[.5,1.5],civil:[0,1]};
 const FT={'Fregatte':250,'Zerstörer':500,'Kreuzer':900,'Großkampfschiff':1600},FM={line:1,brawler:1.1,range:.9,missile:1,carrier:.4,phase:1,civil:.3};
@@ -413,14 +449,14 @@ const CN=['OP-Nutzung','Flux-Bilanz','Schadensmix','Feuerkraft','Punktverteidigu
 const clamp=x=>Math.max(0,Math.min(100,x));
 function qwlist(){$('qwlist').innerHTML=st.q.ws.map(([id,c],i)=>{const w=W[id];if(!w)return'';return `<div class="wrow"><div style="align-self:center">${esc(w.n)} <span class="mut">${TY[w.t]?.[0]||''}, ${fmt(w.op)} OP</span></div>${tsel(id,'qt')}<input type="number" min="1" value="${c}" data-i="${i}" class="qwc" aria-label="Anzahl ${esc(w.n)}"><button class="x qwx" data-i="${i}" aria-label="${esc(w.n)} entfernen">×</button></div>`}).join('')||'<p class="mut">Noch keine Waffen.</p>'}
 function quick(){
- const q=st.q,s=S[q.ship];if(!s)return;const role=q.role,mx=VMAX[s.size],m=k=>q.mods.includes(k);
+ const q=st.q,s=S[q.ship];if(!s)return;const role=q.role,mx=VMAX[s.size],m=k=>q.hml.includes(MAP[k]);
  const v=Math.max(0,+q.vents||0),c=Math.max(0,+q.caps||0);
- let op=v+c+(+q.hm||0),fl=0,kin=0,he=0,en=0,frag=0,mis=0,pd=false,rng=[],n0=0;
+ const qmw=modWarn(q.hml,s);let op=v+c+modOP(q.hml,s.size),fl=0,kin=0,he=0,en=0,frag=0,mis=0,pd=false,rng=[],n0=0;
  q.ws.forEach(([id,n])=>{const w=W[id];n=Math.max(0,+n||0);if(!w||!n)return;n0+=n;op+=w.op*n;fl+=w.fl*n;if(w.pd)pd=true;
   if(w.ammo){const e=w.tot*n/20;mis+=e;if(w.t==='KINETIC')kin+=e;else if(w.t==='HIGH_EXPLOSIVE')he+=e;else if(w.t==='ENERGY')en+=e;else frag+=e;return}
   const d=w.d*n*(w.pd?.5:1);if(w.t==='KINETIC')kin+=d;else if(w.t==='HIGH_EXPLOSIVE')he+=d;else if(w.t==='ENERGY')en+=d;else frag+=d;
   if(!w.pd&&w.r)rng.push(w.r)});
- const up=(s.sh!=='NONE'&&s.sh!=='PHASE')?(s.su||0)*s.ds:0,diss=s.ds+v*10,r=diss?(fl+up)/diss:0;
+ const up=(s.sh!=='NONE'&&s.sh!=='PHASE'&&!q.hml.includes('shield_shunt'))?(s.su||0)*s.ds:0,diss=s.ds+v*10,r=diss?(fl+up)/diss:0;
  const sc=[],tips=[];
  const free=s.op-op;sc[0]=free<0?0:clamp(100-Math.max(0,free/s.op-.05)*200);
  if(free<0)tips.push(`${fmt(-free)} OP zu viel verplant. So lässt sich das Schiff gar nicht bauen.`);else if(sc[0]<90)tips.push(`${fmt(free)} OP sind frei. Steck sie in Vents oder ein passendes Hullmod.`);
@@ -441,7 +477,8 @@ function quick(){
  const gun=['line','brawler','range'].includes(role);sc[6]=gun?clamp(v/mx*110):clamp((c+v*.5)/mx*110);
  if(gun&&v<mx*.6)tips.push(`Nur ${v} von ${mx} möglichen Vents. Bei Kanonenschiffen lohnen sich Vents fast immer.`);
  if(!gun&&role!=='civil'&&c+v<mx*.5)tips.push('Für diese Rolle lohnen sich Kondensatoren: mehr Flux-Puffer für Raketen, Phase oder Feuerstöße.');
- if(m('itu')&&m('dtc'))tips.push('Integrated Targeting Unit und Dedicated Targeting Core lassen sich nicht zusammen einbauen. Nimm nur eins.');
+ qmw.forEach(x=>tips.unshift(x));
+ if(['line','brawler','range'].includes(role)&&!m('itu')&&!m('dtc'))tips.push(s.size==='Kreuzer'||s.size==='Großkampfschiff'?'Kein Reichweiten-Hullmod. Dedicated Targeting Core oder Integrated Targeting Unit gehört bei Kampfschiffen fast immer rein.':'Kein Reichweiten-Hullmod. Integrated Targeting Unit gehört bei Kampfschiffen fast immer rein.');
  if(v>mx||c>mx)tips.push(`Ohne Skills gehen höchstens ${mx} Vents und ${mx} Kondensatoren.`);
  let tn=0,ts=0,low=[];q.ws.forEach(([id,n])=>{n=+n||0;if(UT[id]&&n){tn+=n;ts+=TV[UT[id]]*n;if(TV[UT[id]]<=40)low.push(W[id].n)}});const hasT=tn>0;sc[7]=hasT?ts/tn:0;
  if(hasT&&low.length)tips.push(`Laut deinen Tiers schwach: ${low.join(', ')}. Im Rollen-Berater findest du Alternativen.`);
@@ -455,14 +492,14 @@ function quick(){
  $('qcrit').innerHTML=CN.map((n,i)=>i===7&&!hasT?`<div class="crit"><span>${n}</span><span class="mut" style="grid-column:span 2">Noch keine eigenen Tiers für diese Waffen. Trag sie im Tab „Rollen &amp; Tiers“ ein.</span></div>`:`<div class="crit"><span>${n}${wt[i]>=1.5?' <span class="mut">(wichtig)</span>':''}</span><div class="bar"><i style="width:${sc[i]}%;background:${sc[i]<50?'var(--hot)':''}"></i></div><span class="num">${fmt(sc[i])}</span></div>`).join('');
  $('qtips').innerHTML=(tips.length?tips:['Keine größeren Schwächen gefunden. Teste das Schiff jetzt im Simulator.']).map((x,i)=>`<div class="verdict${free<0&&i===0?' w':''}">${esc(x)}</div>`).join('');
 }
-function qsync(){const q=st.q;$('qrole').value=q.role;$('qship').value=q.ship;['vents','caps','hm'].forEach(k=>$('q'+k).value=q[k]);MODS.forEach(([k])=>$('qm-'+k).checked=q.mods.includes(k))}
+function qsync(){const q=st.q;$('qrole').value=q.role;$('qship').value=q.ship;['vents','caps'].forEach(k=>$('q'+k).value=q[k]);qmrender()}
 $('qrole').addEventListener('change',e=>{st.q.role=e.target.value;quick();save()});
-$('qship').addEventListener('change',e=>{st.q.ship=e.target.value;quick();save()});
-$('qwadd').addEventListener('click',()=>{const id=$('qwpick').value,f=st.q.ws.find(x=>x[0]===id);f?f[1]++:st.q.ws.push([id,1]);qwlist();quick();save()});
-$('qfrom').addEventListener('click',()=>{Object.assign(st.q,{ship:st.ship,ws:st.ws.map(x=>[...x]),vents:st.vents,caps:st.caps,hm:st.hm});qsync();qwlist();quick();save()});
+$('qship').addEventListener('change',e=>{st.q.ship=e.target.value;qmrender();quick();save()});
+$('qwadd').addEventListener('click',()=>{const id=$('qwpick').value;if(!W[id])return;const f=st.q.ws.find(x=>x[0]===id);f?f[1]++:st.q.ws.push([id,1]);qwlist();quick();save()});
+$('qfrom').addEventListener('click',()=>{Object.assign(st.q,{ship:st.ship,ws:st.ws.map(x=>[...x]),vents:st.vents,caps:st.caps,hml:[...st.hml]});qsync();qwlist();quick();save()});
 document.addEventListener('input',e=>{const el=e.target;
  if(el.classList.contains('qwc')){st.q.ws[+el.dataset.i][1]=+el.value||0;quick();save()}
- else if(['qvents','qcaps','qhm'].includes(el.id)){st.q[el.id.slice(1)]=+el.value||0;quick();save()}
+ else if(['qvents','qcaps'].includes(el.id)){st.q[el.id.slice(1)]=+el.value||0;quick();save()}
  else if(el.dataset.m){const k=el.dataset.m;st.q.mods=st.q.mods.filter(x=>x!==k);if(el.checked)st.q.mods.push(k);quick();save()}});
 document.addEventListener('click',e=>{const b=e.target.closest('.qwx');if(b){st.q.ws.splice(+b.dataset.i,1);qwlist();quick();save()}});
 
@@ -485,7 +522,7 @@ function normS(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 function fuzzyIn(line,name){if(line.includes(name))return true;if(name.length<6)return false;const L=name.length,tol=Math.floor(L/6);
  for(let k=0;k+L-1<=line.length;k++)for(const len of[L-1,L,L+1]){if(k+len>line.length)continue;if(lev(line.substr(k,len),name)<=tol)return true}return false}
-function readText(txt){const cands=[...D.w.map(x=>({kind:'weapon',id:x.id,name:x.n})),...D.s.map(x=>({kind:'ship',id:x.id,name:x.n})),...MODS.map(([k,n])=>({kind:'mod',id:k,name:n}))]
+function readText(txt){const cands=[...D.w.map(x=>({kind:'weapon',id:x.id,name:x.n})),...D.s.map(x=>({kind:'ship',id:x.id,name:x.n})),...H.map(h=>({kind:'mod',id:h.id,name:h.n}))]
   .map(c=>({...c,nn:normS(c.name)})).filter(c=>c.nn.length>=3).sort((a,b)=>b.nn.length-a.nn.length);
  const lines=txt.split(/\n+/).map(normS).filter(Boolean),res={ship:{},weapon:{},mod:{}};
  for(const line of lines){let l=' '+line+' ';for(const c of cands){let g=0;while(g++<6){const hit=c.nn.length<6?l.includes(' '+c.nn+' '):fuzzyIn(l,c.nn);if(!hit)break;res[c.kind][c.id]=(res[c.kind][c.id]||0)+1;const i=l.indexOf(c.nn);if(i>=0)l=l.slice(0,i)+' # '+l.slice(i+c.nn.length);else break}}}
@@ -493,7 +530,7 @@ function readText(txt){const cands=[...D.w.map(x=>({kind:'weapon',id:x.id,name:x
 function addFiles(fs){for(const f of fs){if(!f.type.startsWith('image/'))continue;const url=URL.createObjectURL(f);imgs.push(url)}
  $('sthumbs').innerHTML=imgs.map(u=>`<img src="${u}" alt="Screenshot">`).join('');$('sgo').disabled=!imgs.length;$('sstat').textContent=`${imgs.length} Bild${imgs.length===1?'':'er'} bereit.`}
 const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});
-const NM={ship:id=>S[id]?.n,weapon:id=>W[id]?.n,mod:id=>(MODS.find(m=>m[0]===id)||[])[1]};
+const NM={ship:id=>S[id]?.n,weapon:id=>W[id]?.n,mod:id=>HM[id]?.n};
 function showFound(){const r=found.res,sec=(k,t)=>{const e=Object.entries(r[k]);return `<h3 style="font-size:15px;margin:10px 0 4px">${t} (${e.length})</h3>`+(e.length?e.map(([id,n])=>`<div class="hit"><input type="checkbox" checked data-k="${k}" data-id="${esc(id)}" aria-label="${esc(NM[k](id))} übernehmen"><span>${esc(NM[k](id))}${k==='weapon'?' '+chip(id):''}</span>${k==='mod'?'<span></span>':`<input type="number" min="1" value="${n}" data-k="${k}" data-id="${esc(id)}" class="scnt" aria-label="Anzahl">`}</div>`).join(''):'<p class="mut" style="margin:0">Nichts gefunden.</p>')};
  $('sres').innerHTML=sec('ship','Schiffe')+sec('weapon','Waffen')+sec('mod','Hullmods')+`<p class="mut">Vents: <b>${found.vents??'–'}</b> · Kondensatoren: <b>${found.caps??'–'}</b></p><p class="mut">Die Anzahl zählt, wie oft ein Name im Text vorkommt. Korrigier sie, falls nötig.</p>`;
  const any=Object.values(r).some(o=>Object.keys(o).length);['sq','sl','sf'].forEach(b=>$(b).disabled=!any)}
@@ -510,12 +547,16 @@ $('sgo').addEventListener('click',async()=>{$('sgo').disabled=true;$('smsg').tex
  $('sgo').disabled=!imgs.length});
 function applyTo(tgt){const sh=picked('ship'),ws=picked('weapon'),md=picked('mod').map(x=>x[0]);
  if(tgt==='flotte'){if(!sh.length){$('smsg').textContent='Keine Schiffe ausgewählt.';return}sh.forEach(([id,n])=>{const f=st.fl.find(x=>x[0]===id);f?f[1]+=n:st.fl.push([id,n])});all();tab('flotte');save();return}
- const o=tgt==='quick'?st.q:st;if(sh.length)o.ship=sh[0][0];if(ws.length)o.ws=ws;if(found.vents!=null)o.vents=found.vents;if(found.caps!=null)o.caps=found.caps;if(tgt==='quick'&&md.length)o.mods=md;
+ const o=tgt==='quick'?st.q:st;if(sh.length)o.ship=sh[0][0];if(ws.length)o.ws=ws;if(found.vents!=null)o.vents=found.vents;if(found.caps!=null)o.caps=found.caps;if(md.length)o.hml=md;
  if(sh.length>1)$('smsg').textContent=`Mehrere Schiffe erkannt, übernommen wurde ${S[sh[0][0]].n}. Wähl im Tab ein anderes, falls nötig.`;
- syncInputs();qsync();all();qwlist();quick();tab(tgt);save()}
+ syncInputs();mrender();qsync();all();qwlist();quick();tab(tgt);save()}
 $('sq').addEventListener('click',()=>applyTo('quick'));$('sl').addEventListener('click',()=>applyTo('loadout'));$('sf').addEventListener('click',()=>applyTo('flotte'));
 
-const start=d=>{if(d&&d.ship){const q0=st.q,r0=st.r;st=Object.assign(st,d);if(!st.q)st.q=q0;if(!st.r)st.r=r0;if(d.ut&&!Object.keys(UT).length)UT=d.ut}st.ut=UT;$('tio').value=JSON.stringify(UT);syncInputs();qsync();rsync();ttab();rolle();qwlist();tab(st.tab||'loadout');all();quick()};
+function wopts(q){q=(q||'').toLowerCase().trim();const ok=w=>!q||w.n.toLowerCase().includes(q)||(q==='pd'&&w.pd)||(TY[w.t]?.[0]||'').toLowerCase().startsWith(q)||(w.role||'').toLowerCase().includes(q);
+ const h=Object.keys(TY).map(t=>{const L=D.w.filter(w=>w.t===t&&ok(w)).sort((a,b)=>a.n.localeCompare(b.n));return L.length?`<optgroup label="${TY[t][0]}">`+L.map(w=>`<option value="${esc(w.id)}">${esc(w.n)} (${fmt(w.op)} OP${w.pd?', PD':''})${UT[w.id]?' · '+UT[w.id]:''}</option>`).join('')+'</optgroup>':''}).join('');
+ return h||'<option value="" disabled>Keine Waffe gefunden</option>'}
+[['wsearch','wpick'],['qwsearch','qwpick']].forEach(([i,p])=>{$(i).addEventListener('input',e=>{$(p).innerHTML=wopts(e.target.value)});$(i).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$(p==='wpick'?'wadd':'qwadd').click()}})});
+const start=d=>{if(d&&d.ship){const q0=st.q,r0=st.r;st=Object.assign(st,d);if(!st.q)st.q=q0;if(!st.r)st.r=r0;if(d.ut&&!Object.keys(UT).length)UT=d.ut}st.ut=UT;$('tio').value=JSON.stringify(UT);if(!Array.isArray(st.hml))st.hml=[];if(!Array.isArray(st.q.hml))st.q.hml=(st.q.mods||[]).map(k=>MAP[k]).filter(Boolean);syncInputs();mrender();qsync();rsync();ttab();rolle();qwlist();tab(st.tab||'loadout');all();quick()};
 h?.ready?h.ready(start):start(h?.data??{});
 }</script>
 </body></html>
