@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starsector Helfer</title>
+<meta name="claude:search" content="Ein Rechner-Set mit Tier-Bewertung (S bis F) für Schiffsdesigns, Rollen-Berater für Waffenwahl eigener Waffen-Tierliste und einem Screenshot-Leser, der Schiffe und Waffen per Texterkennung aus Bildern erkennt für das Weltraumspiel Starsector mit Werten aus den Spieldateien. Man wählt ein Schiff und Waffen und sieht OP-Budget, Flux-Bilanz und Schaden gegen Schilde und Panzer, rechnet Flottenkosten für Supplies und Treibstoff aus und liest einen Einsteiger-Spickzettel. Dunkles Raumschiff-Konsolen-Design mit Tabs, ähnlich einem Loadout-Planer oder Fitting-Tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3f2,#0a1a1d);--pan:light-dark(#fff,#10272b);--ln:light-dark(#c9d6d4,#22444a);--ink:light-dark(#0c2226,#d8f1ef);--mut:light-dark(#4d6a6e,#8fb3b1);--ac:light-dark(#007f8c,#3fd6e0);--hot:#ff5f3d;--ok:light-dark(#1f8a4c,#5be08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Orbitron,Inter,sans-serif;line-height:1.1;margin:0 0 .5em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+input,select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--pan);border:1px solid var(--ln);border-radius:6px;min-height:44px;padding:6px 10px}
+button{cursor:pointer;font-weight:600}:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.pan{background:var(--pan);border:1px solid var(--ln);border-radius:10px;padding:16px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--ln)}th{font-size:13px;color:var(--mut);font-weight:600}
+.mut{color:var(--mut);font-size:14px}.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<style>
+header{background:#0a1a1d;color:#d8f1ef;border-bottom:3px solid var(--hot)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;padding-block:22px 0}
+header h1{font-size:clamp(26px,5vw,44px);margin:0;letter-spacing:.02em}
+header p{margin:4px 0 14px;color:#8fb3b1;font-size:15px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;color:#8fb3b1;border:0;border-radius:8px 8px 0 0;font-family:Orbitron,sans-serif;font-size:14px;padding:10px 16px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding-block:20px 48px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.row label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:2px}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) 70px 44px;}#qwlist .wrow{grid-template-columns:minmax(0,1fr) 64px 70px 44px;gap:6px;margin-bottom:6px}
+.x{padding:0;width:44px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}
+.stats div{border:1px solid var(--ln);border-radius:8px;padding:8px}.stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.stats span{font-size:13px;color:var(--mut)}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.big div{background:var(--bg);border-radius:8px;padding:12px}.big b{display:block;font-family:Orbitron,sans-serif;font-size:28px;font-variant-numeric:tabular-nums}.big span{font-size:13px;color:var(--mut)}
+.bar{height:14px;background:var(--bg);border-radius:7px;overflow:hidden;margin:4px 0 2px}.bar i{display:block;height:100%;background:var(--ac)}
+.bad{color:var(--hot)!important}.good{color:var(--ok)!important}
+.verdict{border-left:4px solid var(--ac);padding:8px 12px;background:var(--bg);border-radius:0 8px 8px 0;margin:10px 0}
+.verdict.w{border-color:var(--hot)}
+[hidden]{display:none!important}
+.tier{display:flex;align-items:center;gap:18px;margin-bottom:12px}.tier b{font-family:Orbitron,sans-serif;font-size:72px;line-height:1;width:120px;height:120px;display:grid;place-items:center;border-radius:14px;color:#0a1a1d}
+</style>
+<header><div class="wrap"><div><h1>Starsector Helfer</h1><p>Rechnet mit den Werten aus deinen Spieldateien (weapon_data.csv, ship_data.csv)</p></div>
+<nav role="tablist"><button role="tab" id="t-loadout" aria-selected="true">Loadout &amp; Flux</button><button role="tab" id="t-flotte" aria-selected="false">Flotte</button><button role="tab" id="t-quick" aria-selected="false">Quick Checker</button><button role="tab" id="t-rolle" aria-selected="false">Rollen &amp; Tiers</button><button role="tab" id="t-scan" aria-selected="false">Screenshot-Leser</button><button role="tab" id="t-spick" aria-selected="false">Spickzettel</button></nav></div></header>
+<main class="wrap">
+
+<section id="p-loadout" class="grid">
+<div class="pan">
+<h2 style="font-size:20px">Schiff</h2>
+<div class="row"><select id="ship" aria-label="Schiff" style="flex:1"></select></div>
+<div class="stats" id="shipstats"></div>
+<h2 style="font-size:20px;margin-top:16px">Waffen</h2>
+<div class="row"><select id="wpick" aria-label="Waffe hinzufügen" style="flex:1"></select><button id="wadd">Hinzufügen</button></div>
+<div id="wlist"></div>
+<p class="mut" id="sample">Beispiel-Loadout zum Start. Die Montageplätze (Typ und Größe) prüft der Rechner nicht, dafür fehlen die .wpn- und .ship-Dateien.</p>
+<h2 style="font-size:20px;margin-top:16px">Vents, Kondensatoren, Hullmods</h2>
+<div class="row">
+<label>Flux-Vents (+10 Abbau/s)<input id="vents" type="number" min="0" value="10" style="width:120px"></label>
+<label>Kondensatoren (+200 Flux)<input id="caps" type="number" min="0" value="0" style="width:120px"></label>
+<label>Hullmods (OP)<input id="hm" type="number" min="0" value="0" style="width:120px"></label>
+</div>
+<p class="mut" id="vcmax"></p>
+<label class="row" style="font-size:15px"><input id="shon" type="checkbox" checked style="min-height:auto;width:20px;height:20px"> Schild ist beim Feuern oben (Unterhalt mitrechnen)</label>
+</div>
+
+<div class="pan">
+<h2 style="font-size:20px">Auswertung</h2>
+<div class="mut">Ordnance Points</div>
+<div class="bar"><i id="opbar"></i></div><div class="num" id="optxt"></div>
+<div class="big" style="margin-top:14px">
+<div><span>Netto-Flux beim Dauerfeuer</span><b id="net"></b><span id="netsub"></span></div>
+<div><span>Zeit bis Flux voll</span><b id="ttf"></b><span id="ttfsub"></span></div>
+<div><span>Schaden/s gegen Schilde</span><b id="dsh"></b><span>Kinetik ×2, HE ×0,5, Splitter ×0,25</span></div>
+<div><span>Schaden/s gegen Panzer</span><b id="dar"></b><span>HE ×2, Kinetik ×0,5, Splitter ×0,25</span></div>
+</div>
+<p class="mut" id="msl"></p><div id="verdict"></div>
+<h3 style="font-size:16px;margin-top:14px">Waffen im Detail</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Waffe</th><th>Typ</th><th>Reichw.</th><th>Schaden/s (bzw. gesamt)</th><th>Flux/s</th><th>Flux pro Schaden</th><th>OP</th></tr></thead><tbody id="wtab"></tbody></table></div>
+<p class="mut">≈ markiert Näherungen: Burst-Strahlen und Waffen, deren Dauerfeuer durch nachladende Munition begrenzt ist. Raketen ohne Nachladen haben feste Munition und erzeugen keinen Flux. Skills, Offiziere und Hullmod-Effekte sind nicht eingerechnet. Der Schild-Unterhalt ist näherungsweise Unterhaltsfaktor × Basis-Flux-Abbau.</p>
+</div>
+</section>
+
+<section id="p-flotte" class="grid" hidden>
+<div class="pan">
+<h2 style="font-size:20px">Deine Flotte</h2>
+<div class="row"><select id="fpick" aria-label="Schiff zur Flotte" style="flex:1"></select><button id="fadd">Hinzufügen</button></div>
+<div id="flist"></div>
+<p class="mut">Beispielflotte zum Start, ersetze sie durch deine eigene. Die Analyse schätzt die Rolle jedes Schiffs nach seinen Werten, die Loadouts kennt sie nicht.</p>
+<h2 style="font-size:20px;margin-top:16px">Geplante Reise</h2>
+<div class="row">
+<label>Strecke hin und zurück (Lichtjahre)<input id="ly" type="number" min="0" value="20" style="width:150px"></label>
+<label>Dauer (Tage)<input id="days" type="number" min="0" value="60" style="width:110px"></label>
+</div>
+<div class="row">
+<label>Preis pro Supply (Credits)<input id="psup" type="number" min="0" value="100" style="width:150px"></label>
+<label>Preis pro Treibstoff (Credits)<input id="pfuel" type="number" min="0" value="25" style="width:150px"></label>
+</div>
+<p class="mut">Die Preise sind Platzhalter, trag die vom Markt ein, wo du einkaufst.</p>
+</div>
+<div class="pan">
+<h2 style="font-size:20px">Flotten-Analyse</h2><div id="fana"></div><h2 style="font-size:20px;margin-top:18px">Laufende Kosten und Reichweite</h2>
+<div class="big" id="fbig"></div>
+<div id="fverdict"></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Schiff</th><th>Anz.</th><th>Supplies/Monat</th><th>Treibstoff/LJ</th><th>Fracht</th><th>Tank</th><th>Burn</th></tr></thead><tbody id="ftab"></tbody></table></div>
+<p class="mut">Supplies/Monat ist die Wartung bei voller Combat Readiness. Kämpfe, Reparaturen und Schiffe mit beschädigten Hüllen (D-Mods) kosten zusätzlich. Die Flotte fliegt so schnell wie ihr langsamstes Schiff.</p>
+</div>
+</section>
+
+<section id="p-rolle" class="grid" hidden>
+<style>.cat{border:1px solid var(--ln);border-radius:8px;padding:10px 12px;margin-bottom:10px}.cat h4{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;gap:8px}.cat ul{margin:4px 0 0;padding-left:18px;font-size:14px}.share{font-family:Orbitron,sans-serif;color:var(--ac)}
+.tsel{min-height:36px;padding:2px 6px;font-size:15px;width:64px}.tierS{color:#b58900}.tierchip{display:inline-block;min-width:1.6em;text-align:center;border-radius:4px;font-weight:700;font-size:12px;padding:0 4px;color:#0a1a1d}</style>
+<div class="pan">
+<h2 style="font-size:20px">Rollen-Berater</h2>
+<p class="mut" style="margin-top:0">Wähl ein Schiff. Der Berater schlägt eine Rolle vor und zeigt, welche Waffenarten in welchem Anteil dazu passen, mit den stärksten Kandidaten aus deinen Spieldaten.</p>
+<div class="row"><label style="flex:1">Schiff<select id="rship"></select></label></div>
+<div class="row"><label style="flex:1">Rolle<select id="rrole"><option value="auto">Automatisch vorschlagen</option></select></label></div>
+<div class="verdict" id="rwhy"></div>
+<div id="rcats"></div>
+<p class="mut">Die Kandidaten sind nach Schaden pro OP sortiert, bei Punktverteidigung zusätzlich nach Reichweite. Welche Montageplätze (Typ und Größe) das Schiff hat, prüft der Berater nicht. Schau im Refit-Bildschirm, was in deine Slots passt, und nimm aus jeder Kategorie die beste Waffe, die passt. Eigene Tiers stehen in Klammern daneben.</p>
+</div>
+<div class="pan">
+<h2 style="font-size:20px">Deine Waffen-Tiers</h2>
+<p class="mut" style="margin-top:0">Trag hier deine eigene Einschätzung oder die aus einer Tierliste ein, die du gelesen hast. Der Quick Checker und der Rollen-Berater nutzen sie. Die Tiers werden in diesem Browser gespeichert.</p>
+<div class="row"><select id="tfilter" aria-label="Filter Schadenstyp"><option value="">Alle Typen</option><option value="KINETIC">Kinetisch</option><option value="HIGH_EXPLOSIVE">Explosiv</option><option value="ENERGY">Energie</option><option value="FRAGMENTATION">Splitter</option></select><input id="tsearch" type="search" placeholder="Waffe suchen" style="flex:1" aria-label="Waffe suchen"></div>
+<div class="scroll" style="max-height:520px;overflow-y:auto"><table><thead><tr><th>Waffe</th><th>Typ</th><th>OP</th><th>Schaden/s</th><th>Tier</th></tr></thead><tbody id="ttab"></tbody></table></div>
+<h3 style="font-size:16px;margin-top:14px">Tiers sichern oder übertragen</h3>
+<p class="mut">Kopier den Text, um deine Tiers zu sichern oder auf ein anderes Gerät zu bringen. Zum Laden Text einfügen und auf „Übernehmen“ tippen.</p>
+<textarea id="tio" rows="3" style="width:100%;font:13px/1.4 monospace;background:var(--pan);color:var(--ink);border:1px solid var(--ln);border-radius:6px;padding:8px" aria-label="Tiers als Text"></textarea>
+<div class="row" style="margin-top:6px"><button id="tcopy">Kopieren</button><button id="tload">Übernehmen</button><button id="tclear">Alle Tiers löschen</button><span class="mut" id="tmsg"></span></div>
+</div>
+</section>
+<section id="p-scan" class="grid" hidden>
+<style>.drop{border:2px dashed var(--ln);border-radius:10px;padding:22px;text-align:center;cursor:pointer}.drop.on{border-color:var(--ac);background:var(--bg)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.thumbs img{height:70px;border-radius:6px;border:1px solid var(--ln)}
+.hit{display:grid;grid-template-columns:28px minmax(0,1fr) 70px;gap:6px;align-items:center;margin-bottom:4px}.hit input[type=checkbox]{min-height:auto;width:20px;height:20px}
+.prog{height:10px;background:var(--bg);border-radius:5px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}</style>
+<div class="pan">
+<h2 style="font-size:20px">Screenshot-Leser</h2>
+<p class="mut" style="margin-top:0">Lade Screenshots aus dem Spiel hoch, z. B. vom Refit-Bildschirm, von Tooltips oder vom Flottenbildschirm. Der Leser erkennt die Texte und sucht darin nach Schiffen, Waffen und Hullmods aus deinen Spieldaten.</p>
+<label class="drop" id="sdrop" for="sfile">Bilder hierher ziehen, mit Strg+V einfügen oder <b>Bilder auswählen</b><input id="sfile" type="file" accept="image/*" multiple hidden></label>
+<div class="thumbs" id="sthumbs"></div>
+<div class="row"><button id="sgo" disabled>Bilder auslesen</button><button id="sreset">Leeren</button></div>
+<div class="prog" aria-hidden="true"><i id="sbar"></i></div><p class="mut" id="sstat">Beim ersten Auslesen lädt die Texterkennung einmal etwa 7 MB.</p>
+<h3 style="font-size:16px">Tipps für gute Ergebnisse</h3>
+<ul class="mut" style="padding-left:18px;margin:0"><li>Screenshots in voller Auflösung, nicht verkleinert. Ausschnitte mit dem Text sind besser als der ganze Bildschirm.</li><li>Fahr im Refit-Bildschirm mit der Maus über Waffen und Hullmods, damit die Namen als Tooltip sichtbar sind.</li><li>Prüf das Ergebnis immer. Was die Erkennung verpasst, ergänzt du in den anderen Tabs von Hand.</li></ul>
+</div>
+<div class="pan">
+<h2 style="font-size:20px">Erkannt</h2>
+<div id="sres"><p class="mut">Noch nichts ausgelesen.</p></div>
+<div class="row" style="margin-top:10px"><button id="sq" disabled>In Quick Checker übernehmen</button><button id="sl" disabled>In Loadout übernehmen</button><button id="sf" disabled>Schiffe zur Flotte hinzufügen</button></div>
+<p class="mut" id="smsg"></p>
+<details><summary class="mut">Erkannter Rohtext</summary><pre id="sraw" style="white-space:pre-wrap;font-size:12px;max-height:300px;overflow:auto"></pre></details>
+</div>
+</section>
+<section id="p-spick" hidden>
+<style>.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}.cols ul{padding-left:20px;margin:0}.cols li{margin-bottom:6px}</style>
+<div class="cols">
+<div class="pan"><h2 style="font-size:20px">Schadenstypen</h2>
+<div class="scroll"><table><thead><tr><th>Typ</th><th>Schild</th><th>Panzer</th><th>Wofür</th></tr></thead><tbody>
+<tr><td>Kinetisch</td><td class="good">200 %</td><td class="bad">50 %</td><td>Schilde runterdrücken</td></tr>
+<tr><td>Explosiv (HE)</td><td class="bad">50 %</td><td class="good">200 %</td><td>Panzer knacken</td></tr>
+<tr><td>Energie</td><td>100 %</td><td>100 %</td><td>Allrounder</td></tr>
+<tr><td>Splitter</td><td class="bad">25 %</td><td class="bad">25 %</td><td>Jäger, Raketen, freie Hülle</td></tr>
+</tbody></table></div>
+<p class="mut">Gegen die Hülle selbst machen alle Typen vollen Schaden. Das klassische Paar: Kinetik zwingt das Schild runter, dann trifft HE den Panzer.</p></div>
+
+<div class="pan"><h2 style="font-size:20px">Flux in vier Sätzen</h2><ul>
+<li>Waffen erzeugen beim Feuern <b>Soft Flux</b>, der sich auch mit Schild oben abbaut.</li>
+<li>Treffer aufs Schild erzeugen <b>Hard Flux</b>. Der baut sich nur ab, solange das Schild unten ist.</li>
+<li>Bei vollem Flux bist du <b>überladen</b>: kein Schild, keine Waffen, für einige Sekunden wehrlos.</li>
+<li><b>Venten</b> leert den Flux schnell, aber du bist dabei ungeschützt. Nur in Sicherheit venten.</li>
+</ul></div>
+
+<div class="pan"><h2 style="font-size:20px">Loadout-Faustregeln</h2><ul>
+<li>Mische Kinetik und HE, statt nur eine Sorte zu nehmen.</li>
+<li>Schiffe mit Ballistik- oder Energiewaffen: erst Vents maximieren. Träger, Raketen- und Phase-Schiffe: eher Kondensatoren.</li>
+<li>Ziel: Waffen-Flux etwa beim Flux-Abbau oder knapp drüber. Weit drüber heißt, das Schiff überlädt sich selbst.</li>
+<li>Halte Reichweiten ähnlich, sonst kommen kurze Waffen nie zum Schuss.</li>
+<li>Pack etwas Punktverteidigung (PD) gegen Raketen und Jäger ein.</li>
+<li>Neue Loadouts immer erst im Simulator testen, und nur angedockt umrüsten (spart Combat Readiness).</li>
+</ul></div>
+
+<div class="pan"><h2 style="font-size:20px">Vor jeder Reise</h2><ul>
+<li>Treibstoff für <b>Hin- und Rückweg</b> plus Reserve (Tab „Flotte“).</li>
+<li>Supplies für die Reisedauer plus Puffer für Reparaturen nach Kämpfen.</li>
+<li>Combat Readiness aller Schiffe voll? Sonst erst erholen lassen.</li>
+<li>In Kernwelt-Systemen Transponder an.</li>
+<li>Speichern.</li>
+</ul></div>
+
+<div class="pan"><h2 style="font-size:20px">Im Kampf</h2><ul>
+<li><b>Rechtsklick</b>: Schild bzw. Phase. <b>V</b>: venten. <b>Tab</b>: Kommandokarte für Befehle an die Flotte.</li>
+<li>Die übrigen Tasten findest du unter Optionen → Steuerung.</li>
+<li>Greif an, wenn der Gegner viel Flux hat. Zieh dich zurück, wenn du viel hast.</li>
+<li>Ziel auf Seiten oder Heck, wenn das Schild des Gegners nicht rundum geht.</li>
+<li>Rückzug ist keine Niederlage. Ein verlorenes Schiff kostet mehr.</li>
+</ul></div>
+
+<div class="pan"><h2 style="font-size:20px">Typische Fallen</h2><ul>
+<li>Zu große Flotte: Wartungskosten fressen dein Geld.</li>
+<li>Leerer Tank weit draußen.</li>
+<li>Zu früh Kolonien gründen.</li>
+<li>Story Points für Kleinkram ausgeben, statt sie für S-Mods aufzuheben.</li>
+<li>Kämpfe gegen klar stärkere Flotten annehmen.</li>
+</ul></div>
+</div>
+</section>
+<section id="p-quick" class="grid" hidden>
+<style>
+.crit{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;margin-bottom:6px}.crit .bar{margin:0}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 12px}.mods label{display:flex;gap:8px;align-items:center;font-size:15px;min-height:36px}.mods input{min-height:auto;width:20px;height:20px}</style>
+<div class="pan">
+<h2 style="font-size:20px">Quick Checker</h2>
+<p class="mut" style="margin-top:0">Wähl die Rolle, das Schiff, die Waffen und die Upgrades. Der Checker bewertet das Design von S (sehr gut) bis F (schwach).</p>
+<div class="row"><label style="flex:1">Rolle des Schiffs<select id="qrole">
+<option value="line">Linienschiff (Kanonen, Allrounder)</option>
+<option value="brawler">Nahkämpfer (Brawler)</option>
+<option value="range">Fernkampf / Unterstützung</option>
+<option value="missile">Raketenschiff</option>
+<option value="carrier">Träger</option>
+<option value="phase">Phase-Schiff</option>
+<option value="civil">Frachter / Zivil mit Selbstschutz</option>
+</select></label></div>
+<div class="row"><label style="flex:1">Schiff<select id="qship"></select></label></div>
+<div class="row"><select id="qwpick" aria-label="Waffe hinzufügen" style="flex:1"></select><button id="qwadd">Hinzufügen</button></div>
+<div id="qwlist"></div>
+<div class="row" style="margin-top:8px">
+<label>Vents<input id="qvents" type="number" min="0" value="0" style="width:100px"></label>
+<label>Kondensatoren<input id="qcaps" type="number" min="0" value="0" style="width:100px"></label>
+<label>Hullmods (OP gesamt)<input id="qhm" type="number" min="0" value="0" style="width:120px"></label>
+</div>
+<h3 style="font-size:16px;margin-top:12px">Upgrades (Hullmods)</h3>
+<div class="mods" id="qmods"></div>
+<p class="mut">Die OP-Kosten der Hullmods trägst du oben als Summe ein, wie sie im Refit-Bildschirm steht. Mit der Datei hull_mods.csv kann ich das automatisch machen.</p>
+<div class="row"><button id="qfrom">Aus Loadout-Tab übernehmen</button></div>
+</div>
+<div class="pan">
+<div class="tier"><b id="qtier">–</b><div><div style="font-family:Orbitron,sans-serif;font-size:22px" id="qscore"></div><div class="mut" id="qsub"></div></div></div>
+<div id="qcrit"></div>
+<h3 style="font-size:16px;margin-top:14px">Was das Design besser machen würde</h3>
+<div id="qtips"></div>
+<p class="mut">Die Bewertung ist eine Faustregel-Rechnung, keine Community-Tierlist. Sie prüft OP-Nutzung, Flux-Bilanz, Schadensmix, Feuerkraft für die Schiffsgröße, Punktverteidigung, Reichweiten und Vents, gewichtet nach der Rolle. Jäger, Skills, Offiziere, Schiffssysteme und Montageplätze rechnet sie nicht mit ein. Ob sich das Schiff gut anfühlt, zeigt am Ende der Simulator.</p>
+</div>
+</section>
+</main>
+<script>{
+const D={"w":[{"n":"Light Machine Gun","id":"lightmg","op":3.0,"r":300.0,"t":"KINETIC","d":156.2,"fl":18.8,"beam":false,"ax":false,"ammo":null,"role":"Point Defense","pd":true},{"n":"Light Dual Machine Gun","id":"lightdualmg","op":5.0,"r":300.0,"t":"KINETIC","d":208.3,"fl":25.0,"beam":false,"ax":false,"ammo":null,"role":"Point Defense","pd":true},{"n":"Light Mortar","id":"lightmortar","op":2.0,"r":600.0,"t":"HIGH_EXPLOSIVE","d":75.0,"fl":50.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Armor","pd":false},{"n":"Vulcan Cannon","id":"vulcan","op":4.0,"r":250.0,"t":"FRAGMENTATION","d":500.0,"fl":20.0,"beam":false,"ax":false,"ammo":null,"role":"Point Defense","pd":true},{"n":"Light Autocannon","id":"lightac","op":4.0,"r":700.0,"t":"KINETIC","d":100.0,"fl":80.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Shield","pd":false},{"n":"Light Dual Autocannon","id":"lightdualac","op":5.0,"r":600.0,"t":"KINETIC","d":142.9,"fl":114.3,"beam":false,"ax":false,"ammo":null,"role":"Anti Shield","pd":false},{"n":"Light Assault Gun","id":"lightag","op":5.0,"r":700.0,"t":"HIGH_EXPLOSIVE","d":160.0,"fl":160.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Armor","pd":false},{"n":"Standard Bomb Bay","id":"bomb","op":4.0,"r":2000.0,"t":"HIGH_EXPLOSIVE","d":597.0,"fl":0.0,"beam":false,"ax":false,"ammo":10.0,"role":"Strike","pd":false,"tot":4000.0},{"n":"Light Needler","id":"lightneedler","op":8.0,"r":700.0,"t":"KINETIC","d":150.0,"fl":120.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Shield","pd":false},{"n":"Railgun","id":"railgun","op":7.0,"r":700.0,"t":"KINETIC","d":166.7,"fl":150.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Shield","pd":false},{"n":"Thumper","id":"shredder","op":7.0,"r":700.0,"t":"FRAGMENTATION","d":500.0,"fl":125.0,"beam":false,"ax":true,"ammo":null,"role":"General","pd":false},{"n":"Heavy Machine Gun","id":"heavymg","op":10.0,"r":450.0,"t":"KINETIC","d":320.0,"fl":120.0,"beam":false,"ax":false,"ammo":null,"role":"Point Defense","pd":true},{"n":"Heavy Mortar","id":"heavymortar","op":7.0,"r":700.0,"t":"HIGH_EXPLOSIVE","d":220.0,"fl":180.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Armor","pd":false},{"n":"Flak Cannon","id":"flak","op":8.0,"r":500.0,"t":"FRAGMENTATION","d":200.0,"fl":50.0,"beam":false,"ax":false,"ammo":null,"role":"Point Defense (Area)","pd":true},{"n":"Arbalest Autocannon","id":"arbalest","op":8.0,"r":700.0,"t":"KINETIC","d":166.7,"fl":125.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Shield","pd":false},{"n":"Dual Flak Cannon","id":"dualflak","op":12.0,"r":400.0,"t":"FRAGMENTATION","d":450.0,"fl":150.0,"beam":false,"ax":false,"ammo":null,"role":"Point Defense (Area)","pd":true},{"n":"Assault Chaingun","id":"chaingun","op":10.0,"r":450.0,"t":"HIGH_EXPLOSIVE","d":500.0,"fl":400.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Armor","pd":false},{"n":"Heavy Mauler","id":"heavymauler","op":12.0,"r":1000.0,"t":"HIGH_EXPLOSIVE","d":120.0,"fl":120.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Armor","pd":false},{"n":"Heavy Autocannon","id":"heavyac","op":10.0,"r":800.0,"t":"KINETIC","d":214.3,"fl":192.9,"beam":false,"ax":false,"ammo":null,"role":"Anti Shield","pd":false},{"n":"Hypervelocity Driver","id":"hveldriver","op":13.0,"r":1000.0,"t":"KINETIC","d":137.5,"fl":175.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Shield","pd":false},{"n":"Heavy Needler","id":"heavyneedler","op":15.0,"r":700.0,"t":"KINETIC","d":250.0,"fl":200.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Shield","pd":false},{"n":"Gauss Cannon","id":"gauss","op":25.0,"r":1200.0,"t":"KINETIC","d":350.0,"fl":600.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Shield","pd":false},{"n":"Hephaestus Assault Gun","id":"hephag","op":20.0,"r":900.0,"t":"HIGH_EXPLOSIVE","d":480.0,"fl":440.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Armor","pd":false},{"n":"Mark IX Autocannon","id":"mark9","op":18.0,"r":900.0,"t":"KINETIC","d":347.8,"fl":347.8,"beam":false,"ax":false,"ammo":null,"role":"Anti Shield","pd":false},{"n":"Devastator Cannon","id":"devastator","op":20.0,"r":900.0,"t":"HIGH_EXPLOSIVE","d":580.6,"fl":290.3,"beam":false,"ax":false,"ammo":null,"role":"Anti Fighter (Area)","pd":true},{"n":"Mjolnir Cannon","id":"mjolnir","op":24.0,"r":900.0,"t":"ENERGY","d":533.3,"fl":666.7,"beam":false,"ax":false,"ammo":null,"role":"General","pd":false},{"n":"Hellbore Cannon","id":"hellbore","op":16.0,"r":900.0,"t":"HIGH_EXPLOSIVE","d":250.0,"fl":250.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Armor","pd":false},{"n":"Storm Needler","id":"multineedler","op":28.0,"r":700.0,"t":"KINETIC","d":500.0,"fl":350.0,"beam":false,"ax":true,"ammo":null,"role":"Anti Shield","pd":false},{"n":"Reaper-class Torpedo","id":"reaper","op":2.0,"r":1200.0,"t":"HIGH_EXPLOSIVE","d":800.0,"fl":0.0,"beam":false,"ax":false,"ammo":1.0,"role":"Torpedo","pd":false,"tot":4000.0},{"n":"Atropos-class Torpedo Rack","id":"atropos","op":3.0,"r":1200.0,"t":"HIGH_EXPLOSIVE","d":1000.0,"fl":0.0,"beam":false,"ax":false,"ammo":2.0,"role":"Torpedo","pd":false,"tot":2000.0},{"n":"Atropos-class Torpedo (Single)","id":"atropos_single","op":1.0,"r":1200.0,"t":"HIGH_EXPLOSIVE","d":1000.0,"fl":0.0,"beam":false,"ax":false,"ammo":1.0,"role":"Torpedo","pd":false,"tot":1000.0},{"n":"Hammer-class Torpedo","id":"hammer","op":2.0,"r":1200.0,"t":"HIGH_EXPLOSIVE","d":1500.0,"fl":0.0,"beam":false,"ax":false,"ammo":2.0,"role":"Torpedo","pd":false,"tot":3000.0},{"n":"Hammer-class Torpedo (Single)","id":"hammer_single","op":1.0,"r":1200.0,"t":"HIGH_EXPLOSIVE","d":1500.0,"fl":0.0,"beam":false,"ax":false,"ammo":1.0,"role":"Torpedo","pd":false,"tot":1500.0},{"n":"Swarmer SRM Launcher","id":"swarmer","op":3.0,"r":1000.0,"t":"HIGH_EXPLOSIVE","d":71.4,"fl":0.0,"beam":false,"ax":false,"ammo":80.0,"role":"Anti Small Craft","pd":false,"tot":8000.0},{"n":"Annihilator Rocket Launcher","id":"annihilator","op":4.0,"r":1500.0,"t":"HIGH_EXPLOSIVE","d":172.4,"fl":0.0,"beam":false,"ax":false,"ammo":50.0,"role":"Anti Armor","pd":false,"tot":10000.0},{"n":"Salamander MRM","id":"heatseeker","op":3.0,"r":2000.0,"t":"FRAGMENTATION","d":4.0,"fl":0.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Engine","pd":false},{"n":"Harpoon MRM","id":"harpoon","op":4.0,"r":2500.0,"t":"HIGH_EXPLOSIVE","d":750.0,"fl":0.0,"beam":false,"ax":false,"ammo":3.0,"role":"Finisher","pd":false,"tot":2250.0},{"n":"Harpoon MRM (Double)","id":"harpoon_single","op":2.0,"r":2500.0,"t":"HIGH_EXPLOSIVE","d":75.0,"fl":0.0,"beam":false,"ax":false,"ammo":2.0,"role":"Finisher","pd":false,"tot":1500.0},{"n":"Breach SRM","id":"breach","op":3.0,"r":1500.0,"t":"HIGH_EXPLOSIVE","d":45.0,"fl":0.0,"beam":false,"ax":false,"ammo":15.0,"role":"Anti Armor","pd":false,"tot":2250.0},{"n":"Sabot SRM","id":"sabot","op":4.0,"r":1200.0,"t":"KINETIC","d":100.0,"fl":0.0,"beam":false,"ax":false,"ammo":3.0,"role":"Anti Shield","pd":false,"tot":300.0},{"n":"Sabot SRM (Double)","id":"sabot_single","op":2.0,"r":1200.0,"t":"KINETIC","d":10.0,"fl":0.0,"beam":false,"ax":false,"ammo":2.0,"role":"Anti Shield","pd":false,"tot":200.0},{"n":"Gorgon DEM SRM","id":"gorgon","op":4.0,"r":1500.0,"t":"ENERGY","d":200.0,"fl":0.0,"beam":false,"ax":false,"ammo":4.0,"role":"Assault / Finisher","pd":false,"tot":3200.0},{"n":"Gazer DEM SRM","id":"gazer","op":4.0,"r":1200.0,"t":"KINETIC","d":13.3,"fl":0.0,"beam":false,"ax":false,"ammo":6.0,"role":"Suppression","pd":false,"tot":1200.0},{"n":"Harpoon MRM Pod","id":"harpoonpod","op":10.0,"r":2500.0,"t":"HIGH_EXPLOSIVE","d":333.3,"fl":0.0,"beam":false,"ax":false,"ammo":12.0,"role":"Finisher","pd":false,"tot":9000.0},{"n":"Dragonfire DEM Torpedo","id":"dragon","op":10.0,"r":2000.0,"t":"ENERGY","d":400.0,"fl":0.0,"beam":false,"ax":false,"ammo":2.0,"role":"Torpedo","pd":false,"tot":8000.0},{"n":"Gorgon SRM Pod","id":"gorgonpod","op":10.0,"r":1500.0,"t":"ENERGY","d":160.0,"fl":0.0,"beam":false,"ax":false,"ammo":16.0,"role":"Assault / Finisher","pd":false,"tot":12800.0},{"n":"Gazer SRM Pod","id":"gazerpod","op":9.0,"r":1200.0,"t":"KINETIC","d":26.7,"fl":0.0,"beam":false,"ax":false,"ammo":18.0,"role":"Suppression","pd":false,"tot":3600.0},{"n":"Breach SRM Pod","id":"breachpod","op":10.0,"r":1500.0,"t":"HIGH_EXPLOSIVE","d":75.0,"fl":0.0,"beam":false,"ax":false,"ammo":50.0,"role":"Anti Armor","pd":false,"tot":7500.0},{"n":"Sabot SRM Pod","id":"sabotpod","op":10.0,"r":1200.0,"t":"KINETIC","d":22.2,"fl":0.0,"beam":false,"ax":false,"ammo":12.0,"role":"Anti Shield","pd":false,"tot":1200.0},{"n":"Salamander MRM Pod","id":"salamanderpod","op":6.0,"r":2000.0,"t":"FRAGMENTATION","d":7.9,"fl":0.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Engine","pd":false},{"n":"Annihilator Rocket Pod","id":"annihilatorpod","op":10.0,"r":1500.0,"t":"HIGH_EXPLOSIVE","d":400.0,"fl":0.0,"beam":false,"ax":false,"ammo":100.0,"role":"Pressure","pd":false,"tot":20000.0},{"n":"Pilum LRM Launcher","id":"pilum","op":7.0,"r":4000.0,"t":"FRAGMENTATION","d":50.0,"fl":0.0,"beam":false,"ax":true,"ammo":null,"role":"Long Range Support","pd":false},{"n":"Proximity Charge Launcher","id":"phasecl","op":12.0,"r":1000.0,"t":"HIGH_EXPLOSIVE","d":250.0,"fl":0.0,"beam":false,"ax":false,"ammo":50.0,"role":"Pressure / Anti Fighter","pd":false,"tot":25000.0},{"n":"Jackhammer","id":"jackhammer","op":6.0,"r":1200.0,"t":"HIGH_EXPLOSIVE","d":450.0,"fl":0.0,"beam":false,"ax":false,"ammo":6.0,"role":"Torpedo","pd":false,"tot":9000.0},{"n":"Typhoon Reaper Launcher","id":"typhoon","op":10.0,"r":1200.0,"t":"HIGH_EXPLOSIVE","d":266.7,"fl":0.0,"beam":false,"ax":false,"ammo":6.0,"role":"Torpedo","pd":false,"tot":24000.0},{"n":"Cyclone Reaper Launcher","id":"cyclone","op":26.0,"r":1200.0,"t":"HIGH_EXPLOSIVE","d":533.3,"fl":0.0,"beam":false,"ax":false,"ammo":14.0,"role":"Torpedo","pd":false,"tot":56000.0},{"n":"Pilum LRM Catapult","id":"pilum_large","op":14.0,"r":4000.0,"t":"FRAGMENTATION","d":166.7,"fl":0.0,"beam":false,"ax":true,"ammo":null,"role":"Long Range Support","pd":false},{"n":"Hurricane MIRV Launcher","id":"hurricane","op":25.0,"r":2500.0,"t":"HIGH_EXPLOSIVE","d":33.3,"fl":0.0,"beam":false,"ax":false,"ammo":10.0,"role":"Finisher","pd":false,"tot":5000.0},{"n":"Dragonfire Torpedo Pod","id":"dragonpod","op":25.0,"r":2000.0,"t":"ENERGY","d":266.7,"fl":0.0,"beam":false,"ax":false,"ammo":5.0,"role":"Torpedo","pd":false,"tot":20000.0},{"n":"Hydra MDEM Launcher","id":"hydra","op":20.0,"r":2500.0,"t":"ENERGY","d":150.0,"fl":0.0,"beam":false,"ax":false,"ammo":15.0,"role":"General","pd":false,"tot":22500.0},{"n":"Squall MLRS","id":"squall","op":20.0,"r":2500.0,"t":"KINETIC","d":102.6,"fl":0.0,"beam":false,"ax":false,"ammo":160.0,"role":"Suppression","pd":false,"tot":16000.0},{"n":"Locust SRM Launcher","id":"locust","op":18.0,"r":1400.0,"t":"FRAGMENTATION","d":759.5,"fl":0.0,"beam":false,"ax":false,"ammo":600.0,"role":"Anti Small Craft","pd":false,"tot":120000.0},{"n":"Hammer Barrage","id":"hammerrack","op":16.0,"r":1200.0,"t":"HIGH_EXPLOSIVE","d":1100.9,"fl":0.0,"beam":false,"ax":false,"ammo":20.0,"role":"Torpedo","pd":false,"tot":30000.0},{"n":"Mining Laser","id":"mininglaser","op":1.0,"r":600.0,"t":"ENERGY","d":30.0,"fl":10.0,"beam":true,"ax":false,"ammo":null,"role":"Point Defense","pd":true},{"n":"PD Laser","id":"pdlaser","op":3.0,"r":500.0,"t":"ENERGY","d":75.0,"fl":40.0,"beam":true,"ax":false,"ammo":null,"role":"Point Defense","pd":true},{"n":"Tactical Laser","id":"taclaser","op":4.0,"r":1000.0,"t":"ENERGY","d":75.0,"fl":60.0,"beam":true,"ax":false,"ammo":null,"role":"General","pd":false},{"n":"Ion Cannon","id":"ioncannon","op":6.0,"r":500.0,"t":"ENERGY","d":50.0,"fl":60.0,"beam":false,"ax":false,"ammo":null,"role":"Suppression","pd":false},{"n":"IR Pulse Laser","id":"irpulse","op":5.0,"r":500.0,"t":"ENERGY","d":150.0,"fl":120.0,"beam":false,"ax":false,"ammo":null,"role":"General","pd":false},{"n":"LR PD Laser","id":"lrpdlaser","op":4.0,"r":800.0,"t":"ENERGY","d":50.0,"fl":30.0,"beam":true,"ax":false,"ammo":null,"role":"Point Defense","pd":true},{"n":"Burst PD Laser","id":"pdburst","op":6.0,"r":500.0,"t":"ENERGY","d":175.0,"fl":100.0,"beam":true,"ax":true,"ammo":null,"role":"Point Defense","pd":true},{"n":"Antimatter Blaster","id":"amblaster","op":9.0,"r":400.0,"t":"ENERGY","d":136.6,"fl":146.3,"beam":false,"ax":false,"ammo":20.0,"role":"Strike","pd":false,"tot":28000.0},{"n":"Phase Lance","id":"phasebeam","op":10.0,"r":600.0,"t":"ENERGY","d":173.9,"fl":139.1,"beam":true,"ax":true,"ammo":null,"role":"General","pd":false},{"n":"Graviton Beam","id":"gravitonbeam","op":9.0,"r":1000.0,"t":"KINETIC","d":100.0,"fl":75.0,"beam":true,"ax":false,"ammo":null,"role":"Suppression","pd":false},{"n":"IR Autolance","id":"irautolance","op":8.0,"r":1000.0,"t":"FRAGMENTATION","d":500.0,"fl":150.0,"beam":true,"ax":true,"ammo":null,"role":"General","pd":false},{"n":"Pulse Laser","id":"pulselaser","op":10.0,"r":600.0,"t":"ENERGY","d":300.0,"fl":240.0,"beam":false,"ax":false,"ammo":null,"role":"General","pd":false},{"n":"Mining Blaster","id":"miningblaster","op":10.0,"r":500.0,"t":"HIGH_EXPLOSIVE","d":100.0,"fl":150.0,"beam":false,"ax":true,"ammo":null,"role":"Anti Armor","pd":false},{"n":"Heavy Blaster","id":"heavyblaster","op":12.0,"r":600.0,"t":"ENERGY","d":500.0,"fl":720.0,"beam":false,"ax":false,"ammo":null,"role":"General","pd":false},{"n":"Kinetic Blaster","id":"kineticblaster","op":12.0,"r":600.0,"t":"KINETIC","d":250.0,"fl":375.0,"beam":false,"ax":false,"ammo":null,"role":"Anti Shield","pd":false},{"n":"Heavy Burst Laser","id":"heavyburst","op":9.0,"r":600.0,"t":"ENERGY","d":242.3,"fl":161.5,"beam":true,"ax":true,"ammo":null,"role":"Point Defense","pd":true},{"n":"Ion Pulser","id":"ionpulser","op":11.0,"r":500.0,"t":"ENERGY","d":180.0,"fl":200.0,"beam":false,"ax":true,"ammo":null,"role":"Suppression","pd":false},{"n":"Ion Beam","id":"ionbeam","op":12.0,"r":1000.0,"t":"ENERGY","d":50.0,"fl":150.0,"beam":true,"ax":false,"ammo":null,"role":"Suppression","pd":false},{"n":"Plasma Cannon","id":"plasma","op":30.0,"r":700.0,"t":"ENERGY","d":750.0,"fl":825.0,"beam":false,"ax":false,"ammo":null,"role":"General","pd":false},{"n":"High Intensity Laser","id":"hil","op":20.0,"r":1000.0,"t":"HIGH_EXPLOSIVE","d":500.0,"fl":400.0,"beam":true,"ax":false,"ammo":null,"role":"Anti Armor","pd":false},{"n":"Autopulse Laser","id":"autopulse","op":20.0,"r":700.0,"t":"ENERGY","d":300.0,"fl":250.0,"beam":false,"ax":true,"ammo":null,"role":"General","pd":false},{"n":"Paladin PD System","id":"guardian","op":18.0,"r":750.0,"t":"ENERGY","d":666.7,"fl":200.0,"beam":true,"ax":true,"ammo":null,"role":"Point Defense","pd":true},{"n":"Tachyon Lance","id":"tachyonlance","op":25.0,"r":1000.0,"t":"ENERGY","d":230.8,"fl":307.7,"beam":true,"ax":true,"ammo":null,"role":"Suppression","pd":false},{"n":"Gigacannon","id":"gigacannon","op":25.0,"r":700.0,"t":"ENERGY","d":250.0,"fl":150.0,"beam":false,"ax":false,"ammo":null,"role":"Strike","pd":false}],"s":[{"n":"Wolf","id":"wolf","des":"Frigate","tech":"High Tech","size":"Fregatte","hp":1500.0,"ar":150.0,"fx":2250.0,"ds":150.0,"op":55.0,"bays":0,"sp":150.0,"sh":"FRONT","su":0.4,"se":0.7,"crmin":15.0,"crmax":30.0,"cargo":50.0,"fuel":20.0,"fly":1.0,"burn":10.0,"smo":5.0,"srec":5.0,"dp":5.0,"peak":180.0},{"n":"Hound","id":"hound","des":"Combat Freighter","tech":"Low Tech","size":"Fregatte","hp":2000.0,"ar":400.0,"fx":750.0,"ds":100.0,"op":38.0,"bays":0,"sp":180.0,"sh":"NONE","su":0.0,"se":0.0,"crmin":10.0,"crmax":40.0,"cargo":75.0,"fuel":30.0,"fly":1.0,"burn":10.0,"smo":3.0,"srec":3.0,"dp":3.0,"peak":240.0},{"n":"Vanguard","id":"vanguard","des":"Heavy Frigate","tech":"Low Tech","size":"Fregatte","hp":3000.0,"ar":600.0,"fx":2000.0,"ds":150.0,"op":60.0,"bays":0,"sp":135.0,"sh":"PHASE","su":null,"se":null,"crmin":30.0,"crmax":50.0,"cargo":50.0,"fuel":30.0,"fly":1.0,"burn":10.0,"smo":6.0,"srec":6.0,"dp":6.0,"peak":300.0},{"n":"Hyperion","id":"hyperion","des":"Advanced Gunship","tech":"High Tech","size":"Fregatte","hp":2500.0,"ar":250.0,"fx":8000.0,"ds":500.0,"op":65.0,"bays":0,"sp":120.0,"sh":"FRONT","su":0.6,"se":0.6,"crmin":5.0,"crmax":15.0,"cargo":10.0,"fuel":15.0,"fly":1.0,"burn":10.0,"smo":15.0,"srec":15.0,"dp":15.0,"peak":120.0},{"n":"Mercury","id":"mercury","des":"Shuttle","tech":"High Tech","size":"Fregatte","hp":1000.0,"ar":150.0,"fx":1600.0,"ds":150.0,"op":27.0,"bays":0,"sp":135.0,"sh":"OMNI","su":0.5,"se":0.8,"crmin":1.0,"crmax":30.0,"cargo":20.0,"fuel":15.0,"fly":0.5,"burn":9.0,"smo":2.0,"srec":2.0,"dp":3.0,"peak":180.0},{"n":"Hermes","id":"hermes","des":"Shuttle","tech":"Midline","size":"Fregatte","hp":1200.0,"ar":200.0,"fx":1000.0,"ds":80.0,"op":27.0,"bays":0,"sp":125.0,"sh":"OMNI","su":0.5,"se":1.0,"crmin":2.0,"crmax":10.0,"cargo":50.0,"fuel":15.0,"fly":0.5,"burn":9.0,"smo":2.0,"srec":2.0,"dp":3.0,"peak":180.0},{"n":"Lasher","id":"lasher","des":"Frigate","tech":"Low Tech","size":"Fregatte","hp":1750.0,"ar":300.0,"fx":2100.0,"ds":140.0,"op":55.0,"bays":0,"sp":120.0,"sh":"FRONT","su":0.4,"se":1.0,"crmin":25.0,"crmax":50.0,"cargo":40.0,"fuel":25.0,"fly":1.0,"burn":10.0,"smo":4.0,"srec":4.0,"dp":5.0,"peak":240.0},{"n":"Omen","id":"omen","des":"Frigate","tech":"High Tech","size":"Fregatte","hp":750.0,"ar":125.0,"fx":2500.0,"ds":200.0,"op":40.0,"bays":0,"sp":155.0,"sh":"OMNI","su":0.3,"se":0.6,"crmin":10.0,"crmax":20.0,"cargo":30.0,"fuel":20.0,"fly":1.0,"burn":10.0,"smo":6.0,"srec":6.0,"dp":6.0,"peak":180.0},{"n":"Tempest","id":"tempest","des":"Frigate","tech":"High Tech","size":"Fregatte","hp":1250.0,"ar":200.0,"fx":2500.0,"ds":225.0,"op":50.0,"bays":1.0,"sp":180.0,"sh":"OMNI","su":0.2,"se":0.8,"crmin":15.0,"crmax":25.0,"cargo":30.0,"fuel":20.0,"fly":1.0,"burn":11.0,"smo":8.0,"srec":8.0,"dp":8.0,"peak":180.0},{"n":"Brawler","id":"brawler","des":"Gunship","tech":"Midline","size":"Fregatte","hp":2000.0,"ar":450.0,"fx":3000.0,"ds":250.0,"op":50.0,"bays":0,"sp":100.0,"sh":"FRONT","su":0.4,"se":0.8,"crmin":15.0,"crmax":30.0,"cargo":40.0,"fuel":20.0,"fly":1.0,"burn":9.0,"smo":5.0,"srec":5.0,"dp":7.0,"peak":300.0},{"n":"Vigilance","id":"vigilance","des":"Frigate","tech":"Midline","size":"Fregatte","hp":1750.0,"ar":200.0,"fx":2500.0,"ds":180.0,"op":45.0,"bays":0,"sp":110.0,"sh":"OMNI","su":0.4,"se":0.8,"crmin":10.0,"crmax":25.0,"cargo":40.0,"fuel":25.0,"fly":1.0,"burn":10.0,"smo":5.0,"srec":5.0,"dp":5.0,"peak":240.0},{"n":"Dram","id":"dram","des":"Tanker","tech":"Low Tech","size":"Fregatte","hp":750.0,"ar":200.0,"fx":1500.0,"ds":100.0,"op":30.0,"bays":0,"sp":120.0,"sh":"OMNI","su":0.5,"se":1.2,"crmin":5.0,"crmax":10.0,"cargo":15.0,"fuel":300.0,"fly":1.0,"burn":9.0,"smo":2.0,"srec":2.0,"dp":3.0,"peak":180.0},{"n":"Afflictor","id":"afflictor","des":"Phase Frigate","tech":"High Tech","size":"Fregatte","hp":1500.0,"ar":400.0,"fx":3000.0,"ds":400.0,"op":55.0,"bays":0,"sp":165.0,"sh":"PHASE","su":null,"se":null,"crmin":5.0,"crmax":10.0,"cargo":25.0,"fuel":50.0,"fly":1.0,"burn":10.0,"smo":12.0,"srec":12.0,"dp":14.0,"peak":180.0},{"n":"Shade","id":"shade","des":"Phase Frigate","tech":"High Tech","size":"Fregatte","hp":1750.0,"ar":400.0,"fx":2500.0,"ds":300.0,"op":50.0,"bays":0,"sp":165.0,"sh":"PHASE","su":null,"se":null,"crmin":10.0,"crmax":15.0,"cargo":25.0,"fuel":50.0,"fly":1.0,"burn":10.0,"smo":8.0,"srec":8.0,"dp":10.0,"peak":180.0},{"n":"Ox","id":"ox","des":"Tug","tech":"Low Tech","size":"Fregatte","hp":500.0,"ar":150.0,"fx":500.0,"ds":50.0,"op":5.0,"bays":0,"sp":100.0,"sh":"NONE","su":0.0,"se":0.0,"crmin":2.0,"crmax":4.0,"cargo":0,"fuel":10.0,"fly":5.0,"burn":8.0,"smo":5.0,"srec":5.0,"dp":2.0,"peak":240.0},{"n":"Cerberus","id":"cerberus","des":"Combat Freighter","tech":"Low Tech","size":"Fregatte","hp":2500.0,"ar":400.0,"fx":1250.0,"ds":150.0,"op":50.0,"bays":0,"sp":110.0,"sh":"NONE","su":0.0,"se":0.0,"crmin":20.0,"crmax":50.0,"cargo":100.0,"fuel":40.0,"fly":1.0,"burn":10.0,"smo":4.0,"srec":4.0,"dp":5.0,"peak":240.0},{"n":"Monitor","id":"monitor","des":"Frigate","tech":"Midline","size":"Fregatte","hp":1500.0,"ar":175.0,"fx":4000.0,"ds":120.0,"op":30.0,"bays":0,"sp":90.0,"sh":"OMNI","su":0.5,"se":0.8,"crmin":15.0,"crmax":30.0,"cargo":30.0,"fuel":20.0,"fly":1.0,"burn":10.0,"smo":6.0,"srec":6.0,"dp":5.0,"peak":360.0},{"n":"Shepherd","id":"shepherd","des":"Drone Tender","tech":"Low Tech","size":"Fregatte","hp":1200.0,"ar":200.0,"fx":1500.0,"ds":100.0,"op":23.0,"bays":1.0,"sp":90.0,"sh":"OMNI","su":0.5,"se":1.2,"crmin":15.0,"crmax":30.0,"cargo":100.0,"fuel":40.0,"fly":1.0,"burn":9.0,"smo":3.0,"srec":3.0,"dp":4.0,"peak":240.0},{"n":"Kite","id":"kite","des":"Shuttle","tech":"Midline","size":"Fregatte","hp":900.0,"ar":150.0,"fx":1400.0,"ds":80.0,"op":25.0,"bays":0,"sp":140.0,"sh":"OMNI","su":0.5,"se":0.8,"crmin":2.0,"crmax":30.0,"cargo":30.0,"fuel":15.0,"fly":1.0,"burn":9.0,"smo":2.0,"srec":2.0,"dp":3.0,"peak":180.0},{"n":"Mudskipper","id":"mudskipper","des":"Civilian Transport","tech":"Low Tech","size":"Fregatte","hp":1000.0,"ar":150.0,"fx":750.0,"ds":75.0,"op":18.0,"bays":0,"sp":90.0,"sh":"NONE","su":0.0,"se":0.0,"crmin":5.0,"crmax":100.0,"cargo":70.0,"fuel":40.0,"fly":1.0,"burn":9.0,"smo":2.0,"srec":2.0,"dp":3.0,"peak":180.0},{"n":"Centurion","id":"centurion","des":"Heavy Frigate","tech":"Midline","size":"Fregatte","hp":2250.0,"ar":500.0,"fx":2200.0,"ds":175.0,"op":55.0,"bays":0,"sp":120.0,"sh":"OMNI","su":0.4,"se":0.8,"crmin":30.0,"crmax":50.0,"cargo":50.0,"fuel":25.0,"fly":1.0,"burn":10.0,"smo":4.0,"srec":4.0,"dp":6.0,"peak":240.0},{"n":"Scarab","id":"scarab","des":"Heavy Frigate","tech":"High Tech","size":"Fregatte","hp":2000.0,"ar":250.0,"fx":2500.0,"ds":250.0,"op":55.0,"bays":0,"sp":130.0,"sh":"OMNI","su":0.4,"se":0.6,"crmin":35.0,"crmax":45.0,"cargo":40.0,"fuel":20.0,"fly":1.0,"burn":10.0,"smo":8.0,"srec":8.0,"dp":8.0,"peak":180.0},{"n":"Wayfarer","id":"wayfarer","des":"Combat Freighter","tech":"Midline","size":"Fregatte","hp":2250.0,"ar":250.0,"fx":1600.0,"ds":120.0,"op":55.0,"bays":0,"sp":120.0,"sh":"FRONT","su":0.4,"se":0.8,"crmin":25.0,"crmax":50.0,"cargo":150.0,"fuel":40.0,"fly":1.0,"burn":10.0,"smo":5.0,"srec":5.0,"dp":5.0,"peak":240.0},{"n":"Gremlin","id":"gremlin","des":"Phase Frigate","tech":"Low Tech","size":"Fregatte","hp":2500.0,"ar":450.0,"fx":1200.0,"ds":160.0,"op":35.0,"bays":0,"sp":90.0,"sh":"PHASE","su":null,"se":null,"crmin":4.0,"crmax":10.0,"cargo":10.0,"fuel":20.0,"fly":1.0,"burn":9.0,"smo":6.0,"srec":6.0,"dp":6.0,"peak":180.0},{"n":"Hammerhead","id":"hammerhead","des":"Destroyer","tech":"Midline","size":"Zerstörer","hp":5000.0,"ar":500.0,"fx":4200.0,"ds":250.0,"op":95.0,"bays":0,"sp":90.0,"sh":"FRONT","su":0.4,"se":0.8,"crmin":50.0,"crmax":100.0,"cargo":100.0,"fuel":60.0,"fly":2.0,"burn":9.0,"smo":10.0,"srec":10.0,"dp":10.0,"peak":360.0},{"n":"Sunder","id":"sunder","des":"Destroyer","tech":"Midline","size":"Zerstörer","hp":4000.0,"ar":250.0,"fx":7500.0,"ds":500.0,"op":105.0,"bays":0,"sp":90.0,"sh":"FRONT","su":0.4,"se":1.2,"crmin":50.0,"crmax":70.0,"cargo":80.0,"fuel":50.0,"fly":2.0,"burn":9.0,"smo":11.0,"srec":11.0,"dp":10.0,"peak":300.0},{"n":"Condor","id":"condor","des":"Light Carrier","tech":"Low Tech","size":"Zerstörer","hp":5000.0,"ar":500.0,"fx":2200.0,"ds":110.0,"op":45.0,"bays":2.0,"sp":50.0,"sh":"OMNI","su":0.4,"se":1.2,"crmin":90.0,"crmax":150.0,"cargo":120.0,"fuel":30.0,"fly":2.0,"burn":9.0,"smo":10.0,"srec":10.0,"dp":9.0,"peak":360.0},{"n":"Enforcer","id":"enforcer","des":"Destroyer","tech":"Low Tech","size":"Zerstörer","hp":6000.0,"ar":900.0,"fx":4000.0,"ds":200.0,"op":110.0,"bays":0,"sp":60.0,"sh":"OMNI","su":0.4,"se":1.0,"crmin":60.0,"crmax":100.0,"cargo":90.0,"fuel":90.0,"fly":3.0,"burn":9.0,"smo":9.0,"srec":9.0,"dp":10.0,"peak":420.0},{"n":"Manticore","id":"manticore","des":"Destroyer","tech":"Low Tech","size":"Zerstörer","hp":5000.0,"ar":750.0,"fx":5000.0,"ds":250.0,"op":90.0,"bays":0,"sp":80.0,"sh":"OMNI","su":0.4,"se":1.0,"crmin":50.0,"crmax":80.0,"cargo":80.0,"fuel":50.0,"fly":2.0,"burn":9.0,"smo":12.0,"srec":12.0,"dp":12.0,"peak":420.0},{"n":"Buffalo","id":"buffalo","des":"Freighter","tech":"High Tech","size":"Zerstörer","hp":3000.0,"ar":125.0,"fx":1500.0,"ds":70.0,"op":28.0,"bays":0,"sp":50.0,"sh":"OMNI","su":0.5,"se":1.0,"crmin":10.0,"crmax":20.0,"cargo":400.0,"fuel":80.0,"fly":2.0,"burn":8.0,"smo":3.0,"srec":3.0,"dp":5.0,"peak":240.0},{"n":"Gemini","id":"gemini","des":"Combat Freighter","tech":"Midline","size":"Zerstörer","hp":4500.0,"ar":250.0,"fx":2700.0,"ds":170.0,"op":85.0,"bays":1.0,"sp":60.0,"sh":"OMNI","su":0.4,"se":0.8,"crmin":55.0,"crmax":120.0,"cargo":250.0,"fuel":70.0,"fly":2.0,"burn":9.0,"smo":9.0,"srec":9.0,"dp":9.0,"peak":360.0},{"n":"Tarsus","id":"tarsus","des":"Freighter","tech":"Low Tech","size":"Zerstörer","hp":4250.0,"ar":400.0,"fx":1800.0,"ds":125.0,"op":40.0,"bays":0,"sp":45.0,"sh":"OMNI","su":0.66,"se":1.2,"crmin":30.0,"crmax":80.0,"cargo":350.0,"fuel":80.0,"fly":3.0,"burn":8.0,"smo":3.0,"srec":3.0,"dp":6.0,"peak":420.0},{"n":"Valkyrie","id":"valkyrie","des":"Troop Transport","tech":"Midline","size":"Zerstörer","hp":3500.0,"ar":400.0,"fx":2250.0,"ds":110.0,"op":55.0,"bays":0,"sp":80.0,"sh":"FRONT","su":0.4,"se":0.8,"crmin":10.0,"crmax":250.0,"cargo":50.0,"fuel":80.0,"fly":2.0,"burn":9.0,"smo":5.0,"srec":5.0,"dp":6.0,"peak":360.0},{"n":"Phantom","id":"phantom","des":"Phase Transport","tech":"High Tech","size":"Zerstörer","hp":3000.0,"ar":500.0,"fx":3000.0,"ds":300.0,"op":30.0,"bays":0,"sp":90.0,"sh":"PHASE","su":null,"se":null,"crmin":5.0,"crmax":200.0,"cargo":50.0,"fuel":100.0,"fly":2.0,"burn":9.0,"smo":10.0,"srec":10.0,"dp":3.0,"peak":300.0},{"n":"Buffalo Mk.II","id":"buffalo2","des":"Destroyer","tech":"Low Tech","size":"Zerstörer","hp":2500.0,"ar":200.0,"fx":2250.0,"ds":100.0,"op":70.0,"bays":0,"sp":80.0,"sh":"NONE","su":0.0,"se":0.0,"crmin":40.0,"crmax":40.0,"cargo":20.0,"fuel":30.0,"fly":2.0,"burn":9.0,"smo":4.0,"srec":4.0,"dp":7.0,"peak":120.0},{"n":"Medusa","id":"medusa","des":"Destroyer","tech":"High Tech","size":"Zerstörer","hp":3000.0,"ar":300.0,"fx":6000.0,"ds":400.0,"op":100.0,"bays":0,"sp":100.0,"sh":"OMNI","su":0.3,"se":0.6,"crmin":35.0,"crmax":50.0,"cargo":50.0,"fuel":40.0,"fly":2.0,"burn":9.0,"smo":12.0,"srec":12.0,"dp":12.0,"peak":300.0},{"n":"Mule","id":"mule","des":"Combat Freighter","tech":"Low Tech","size":"Zerstörer","hp":5500.0,"ar":650.0,"fx":3000.0,"ds":150.0,"op":80.0,"bays":0,"sp":60.0,"sh":"OMNI","su":0.4,"se":1.0,"crmin":40.0,"crmax":100.0,"cargo":250.0,"fuel":80.0,"fly":2.0,"burn":9.0,"smo":7.0,"srec":7.0,"dp":9.0,"peak":420.0},{"n":"Phaeton","id":"phaeton","des":"Tanker","tech":"Low Tech","size":"Zerstörer","hp":2000.0,"ar":350.0,"fx":2000.0,"ds":150.0,"op":45.0,"bays":0,"sp":50.0,"sh":"OMNI","su":0.5,"se":1.2,"crmin":10.0,"crmax":20.0,"cargo":20.0,"fuel":800.0,"fly":2.0,"burn":8.0,"smo":4.0,"srec":4.0,"dp":6.0,"peak":300.0},{"n":"Nebula","id":"nebula","des":"Civilian Transport","tech":"Midline","size":"Zerstörer","hp":3000.0,"ar":175.0,"fx":1500.0,"ds":85.0,"op":40.0,"bays":0,"sp":55.0,"sh":"FRONT","su":0.5,"se":1.0,"crmin":15.0,"crmax":400.0,"cargo":120.0,"fuel":80.0,"fly":2.0,"burn":8.0,"smo":4.0,"srec":4.0,"dp":5.0,"peak":240.0},{"n":"Harbinger","id":"harbinger","des":"Phase Destroyer","tech":"High Tech","size":"Zerstörer","hp":4000.0,"ar":650.0,"fx":5000.0,"ds":500.0,"op":95.0,"bays":0,"sp":100.0,"sh":"PHASE","su":null,"se":null,"crmin":25.0,"crmax":50.0,"cargo":60.0,"fuel":100.0,"fly":2.0,"burn":9.0,"smo":18.0,"srec":18.0,"dp":15.0,"peak":300.0},{"n":"Drover","id":"drover","des":"Light Carrier","tech":"Midline","size":"Zerstörer","hp":4250.0,"ar":400.0,"fx":3000.0,"ds":225.0,"op":80.0,"bays":2.0,"sp":75.0,"sh":"FRONT","su":0.4,"se":0.8,"crmin":90.0,"crmax":150.0,"cargo":40.0,"fuel":40.0,"fly":2.0,"burn":9.0,"smo":12.0,"srec":12.0,"dp":11.0,"peak":360.0},{"n":"Shrike","id":"shrike","des":"Light Destroyer","tech":"High Tech","size":"Zerstörer","hp":2800.0,"ar":250.0,"fx":5400.0,"ds":350.0,"op":85.0,"bays":0,"sp":100.0,"sh":"OMNI","su":0.3,"se":0.7,"crmin":20.0,"crmax":40.0,"cargo":40.0,"fuel":60.0,"fly":2.0,"burn":10.0,"smo":8.0,"srec":8.0,"dp":9.0,"peak":300.0},{"n":"Falcon","id":"falcon","des":"Light Cruiser","tech":"Midline","size":"Kreuzer","hp":6000.0,"ar":750.0,"fx":7000.0,"ds":400.0,"op":125.0,"bays":0,"sp":80.0,"sh":"FRONT","su":0.4,"se":0.8,"crmin":100.0,"crmax":180.0,"cargo":120.0,"fuel":100.0,"fly":3.0,"burn":9.0,"smo":14.0,"srec":14.0,"dp":12.0,"peak":480.0},{"n":"Eagle","id":"eagle","des":"Cruiser","tech":"Midline","size":"Kreuzer","hp":8000.0,"ar":1000.0,"fx":11000.0,"ds":700.0,"op":155.0,"bays":0,"sp":60.0,"sh":"FRONT","su":0.4,"se":0.8,"crmin":150.0,"crmax":250.0,"cargo":150.0,"fuel":100.0,"fly":3.0,"burn":8.0,"smo":20.0,"srec":20.0,"dp":14.0,"peak":480.0},{"n":"Champion","id":"champion","des":"Heavy Cruiser","tech":"Midline","size":"Kreuzer","hp":10000.0,"ar":1250.0,"fx":10000.0,"ds":550.0,"op":165.0,"bays":0,"sp":60.0,"sh":"FRONT","su":0.4,"se":0.8,"crmin":200.0,"crmax":300.0,"cargo":150.0,"fuel":150.0,"fly":4.0,"burn":8.0,"smo":25.0,"srec":25.0,"dp":15.0,"peak":480.0},{"n":"Venture","id":"venture","des":"Cruiser","tech":"Low Tech","size":"Kreuzer","hp":10000.0,"ar":1250.0,"fx":7000.0,"ds":300.0,"op":115.0,"bays":1.0,"sp":40.0,"sh":"OMNI","su":0.4,"se":1.0,"crmin":80.0,"crmax":300.0,"cargo":600.0,"fuel":180.0,"fly":3.0,"burn":7.0,"smo":14.0,"srec":14.0,"dp":10.0,"peak":540.0},{"n":"Apogee","id":"apogee","des":"Cruiser","tech":"High Tech","size":"Kreuzer","hp":9000.0,"ar":750.0,"fx":12000.0,"ds":700.0,"op":140.0,"bays":0,"sp":60.0,"sh":"FRONT","su":0.6,"se":0.7,"crmin":150.0,"crmax":450.0,"cargo":400.0,"fuel":200.0,"fly":2.0,"burn":8.0,"smo":20.0,"srec":20.0,"dp":14.0,"peak":420.0},{"n":"Dominator","id":"dominator","des":"Heavy Cruiser","tech":"Low Tech","size":"Kreuzer","hp":14000.0,"ar":1500.0,"fx":10000.0,"ds":500.0,"op":200.0,"bays":0,"sp":30.0,"sh":"FRONT","su":0.4,"se":1.0,"crmin":200.0,"crmax":300.0,"cargo":150.0,"fuel":150.0,"fly":5.0,"burn":8.0,"smo":25.0,"srec":25.0,"dp":15.0,"peak":540.0},{"n":"Eradicator","id":"eradicator","des":"Fast Cruiser","tech":"Low Tech","size":"Kreuzer","hp":9000.0,"ar":1200.0,"fx":9000.0,"ds":400.0,"op":150.0,"bays":0,"sp":70.0,"sh":"OMNI","su":0.4,"se":1.0,"crmin":120.0,"crmax":170.0,"cargo":100.0,"fuel":120.0,"fly":4.0,"burn":9.0,"smo":22.0,"srec":22.0,"dp":13.0,"peak":540.0},{"n":"Aurora","id":"aurora","des":"Cruiser","tech":"High Tech","size":"Kreuzer","hp":8000.0,"ar":800.0,"fx":11000.0,"ds":800.0,"op":165.0,"bays":0,"sp":80.0,"sh":"OMNI","su":0.5,"se":0.6,"crmin":75.0,"crmax":200.0,"cargo":150.0,"fuel":90.0,"fly":3.0,"burn":8.0,"smo":30.0,"srec":30.0,"dp":17.0,"peak":420.0},{"n":"Doom","id":"doom","des":"Phase Cruiser","tech":"High Tech","size":"Kreuzer","hp":8000.0,"ar":1250.0,"fx":10000.0,"ds":900.0,"op":145.0,"bays":0,"sp":75.0,"sh":"PHASE","su":null,"se":null,"crmin":50.0,"crmax":100.0,"cargo":120.0,"fuel":150.0,"fly":3.0,"burn":8.0,"smo":35.0,"srec":35.0,"dp":22.0,"peak":420.0},{"n":"Grendel","id":"grendel","des":"Phase Cruiser","tech":"Low Tech","size":"Kreuzer","hp":11000.0,"ar":1200.0,"fx":6000.0,"ds":600.0,"op":150.0,"bays":0,"sp":60.0,"sh":"PHASE","su":null,"se":null,"crmin":120.0,"crmax":120.0,"cargo":100.0,"fuel":75.0,"fly":3.0,"burn":8.0,"smo":18.0,"srec":18.0,"dp":16.0,"peak":480.0},{"n":"Heron","id":"heron","des":"Fast Carrier","tech":"Midline","size":"Kreuzer","hp":6000.0,"ar":750.0,"fx":5000.0,"ds":300.0,"op":100.0,"bays":3.0,"sp":80.0,"sh":"OMNI","su":0.5,"se":0.8,"crmin":150.0,"crmax":250.0,"cargo":90.0,"fuel":60.0,"fly":3.0,"burn":8.0,"smo":20.0,"srec":20.0,"dp":14.0,"peak":360.0},{"n":"Gryphon","id":"gryphon","des":"Missile Cruiser","tech":"Midline","size":"Kreuzer","hp":7000.0,"ar":800.0,"fx":5000.0,"ds":200.0,"op":140.0,"bays":0,"sp":60.0,"sh":"FRONT","su":0.5,"se":0.8,"crmin":150.0,"crmax":250.0,"cargo":120.0,"fuel":80.0,"fly":3.0,"burn":8.0,"smo":20.0,"srec":20.0,"dp":14.0,"peak":480.0},{"n":"Starliner","id":"starliner","des":"Civilian Transport","tech":"Midline","size":"Kreuzer","hp":5500.0,"ar":225.0,"fx":2500.0,"ds":125.0,"op":60.0,"bays":0,"sp":45.0,"sh":"FRONT","su":0.5,"se":1.0,"crmin":50.0,"crmax":1500.0,"cargo":300.0,"fuel":120.0,"fly":3.0,"burn":7.0,"smo":10.0,"srec":10.0,"dp":7.0,"peak":480.0},{"n":"Mora","id":"mora","des":"Carrier","tech":"Low Tech","size":"Kreuzer","hp":10000.0,"ar":1250.0,"fx":4000.0,"ds":200.0,"op":125.0,"bays":3.0,"sp":45.0,"sh":"OMNI","su":0.4,"se":1.0,"crmin":200.0,"crmax":300.0,"cargo":100.0,"fuel":60.0,"fly":4.0,"burn":8.0,"smo":20.0,"srec":20.0,"dp":15.0,"peak":420.0},{"n":"Colossus","id":"colossus","des":"Heavy Freighter","tech":"Low Tech","size":"Kreuzer","hp":6000.0,"ar":300.0,"fx":2750.0,"ds":100.0,"op":55.0,"bays":0,"sp":40.0,"sh":"FRONT","su":0.5,"se":1.0,"crmin":40.0,"crmax":200.0,"cargo":900.0,"fuel":120.0,"fly":4.0,"burn":7.0,"smo":6.0,"srec":6.0,"dp":7.0,"peak":480.0},{"n":"Colossus Mk.II","id":"colossus2","des":"Modified Freighter","tech":"Luddic Path","size":"Kreuzer","hp":6000.0,"ar":600.0,"fx":3250.0,"ds":180.0,"op":55.0,"bays":0,"sp":50.0,"sh":"FRONT","su":0.5,"se":1.0,"crmin":60.0,"crmax":120.0,"cargo":300.0,"fuel":60.0,"fly":4.0,"burn":7.0,"smo":9.0,"srec":9.0,"dp":9.0,"peak":480.0},{"n":"Colossus Mk.III","id":"colossus3","des":"Modified Freighter","tech":"Pirate","size":"Kreuzer","hp":6000.0,"ar":600.0,"fx":3250.0,"ds":180.0,"op":55.0,"bays":0,"sp":50.0,"sh":"FRONT","su":0.5,"se":1.0,"crmin":80.0,"crmax":160.0,"cargo":300.0,"fuel":60.0,"fly":4.0,"burn":7.0,"smo":8.0,"srec":8.0,"dp":9.0,"peak":480.0},{"n":"Revenant","id":"revenant","des":"Phase Tender","tech":"High Tech","size":"Kreuzer","hp":6000.0,"ar":900.0,"fx":6000.0,"ds":400.0,"op":45.0,"bays":0,"sp":60.0,"sh":"PHASE","su":null,"se":null,"crmin":30.0,"crmax":80.0,"cargo":600.0,"fuel":900.0,"fly":3.0,"burn":8.0,"smo":15.0,"srec":15.0,"dp":5.0,"peak":420.0},{"n":"Fury","id":"fury","des":"Light Cruiser","tech":"High Tech","size":"Kreuzer","hp":5000.0,"ar":600.0,"fx":9000.0,"ds":600.0,"op":130.0,"bays":0,"sp":95.0,"sh":"OMNI","su":0.3,"se":0.7,"crmin":60.0,"crmax":120.0,"cargo":60.0,"fuel":80.0,"fly":3.0,"burn":9.0,"smo":20.0,"srec":20.0,"dp":14.0,"peak":420.0},{"n":"Anubis","id":"anubis","des":"Experimental Cruiser","tech":"High Tech","size":"Kreuzer","hp":7000.0,"ar":700.0,"fx":12000.0,"ds":700.0,"op":170.0,"bays":1.0,"sp":80.0,"sh":"OMNI","su":0.3,"se":0.6,"crmin":50.0,"crmax":100.0,"cargo":100.0,"fuel":80.0,"fly":3.0,"burn":8.0,"smo":18.0,"srec":18.0,"dp":14.0,"peak":420.0},{"n":"Onslaught","id":"onslaught","des":"Battleship","tech":"Low Tech","size":"Großkampfschiff","hp":20000.0,"ar":1750.0,"fx":17000.0,"ds":600.0,"op":360.0,"bays":0,"sp":25.0,"sh":"FRONT","su":0.4,"se":1.0,"crmin":750.0,"crmax":1500.0,"cargo":300.0,"fuel":400.0,"fly":15.0,"burn":7.0,"smo":40.0,"srec":40.0,"dp":28.0,"peak":720.0},{"n":"Astral","id":"astral","des":"Carrier","tech":"High Tech","size":"Großkampfschiff","hp":10000.0,"ar":900.0,"fx":12000.0,"ds":600.0,"op":270.0,"bays":6.0,"sp":30.0,"sh":"FRONT","su":0.7,"se":0.7,"crmin":450.0,"crmax":1000.0,"cargo":250.0,"fuel":200.0,"fly":10.0,"burn":7.0,"smo":50.0,"srec":50.0,"dp":27.0,"peak":600.0},{"n":"Atlas","id":"atlas","des":"Superfreighter","tech":"Low Tech","size":"Großkampfschiff","hp":8000.0,"ar":250.0,"fx":4000.0,"ds":200.0,"op":65.0,"bays":0,"sp":25.0,"sh":"OMNI","su":0.5,"se":1.0,"crmin":50.0,"crmax":100.0,"cargo":2000.0,"fuel":400.0,"fly":6.0,"burn":6.0,"smo":10.0,"srec":10.0,"dp":7.0,"peak":720.0},{"n":"Atlas Mk.II","id":"atlas2","des":"Modified Superfreighter","tech":"Pirate","size":"Großkampfschiff","hp":9000.0,"ar":750.0,"fx":8000.0,"ds":350.0,"op":220.0,"bays":0,"sp":30.0,"sh":"OMNI","su":0.5,"se":1.0,"crmin":250.0,"crmax":300.0,"cargo":200.0,"fuel":400.0,"fly":10.0,"burn":7.0,"smo":24.0,"srec":24.0,"dp":18.0,"peak":720.0},{"n":"Conquest","id":"conquest","des":"Battlecruiser","tech":"Midline","size":"Großkampfschiff","hp":12000.0,"ar":1200.0,"fx":20000.0,"ds":1200.0,"op":315.0,"bays":0,"sp":45.0,"sh":"OMNI","su":0.4,"se":1.4,"crmin":400.0,"crmax":500.0,"cargo":300.0,"fuel":300.0,"fly":10.0,"burn":8.0,"smo":40.0,"srec":40.0,"dp":24.0,"peak":600.0},{"n":"Paragon","id":"paragon","des":"Battleship","tech":"High Tech","size":"Großkampfschiff","hp":18000.0,"ar":1500.0,"fx":25000.0,"ds":1250.0,"op":370.0,"bays":0,"sp":30.0,"sh":"OMNI","su":0.6,"se":0.6,"crmin":400.0,"crmax":1000.0,"cargo":300.0,"fuel":300.0,"fly":10.0,"burn":7.0,"smo":60.0,"srec":60.0,"dp":30.0,"peak":720.0},{"n":"Odyssey","id":"odyssey","des":"Battlecruiser","tech":"High Tech","size":"Großkampfschiff","hp":10000.0,"ar":1000.0,"fx":15000.0,"ds":1000.0,"op":280.0,"bays":2.0,"sp":70.0,"sh":"OMNI","su":0.25,"se":1.0,"crmin":400.0,"crmax":800.0,"cargo":400.0,"fuel":450.0,"fly":8.0,"burn":8.0,"smo":45.0,"srec":45.0,"dp":25.0,"peak":600.0},{"n":"Prometheus","id":"prometheus","des":"Tanker","tech":"Low Tech","size":"Großkampfschiff","hp":10000.0,"ar":1200.0,"fx":7000.0,"ds":300.0,"op":95.0,"bays":0,"sp":50.0,"sh":"OMNI","su":0.5,"se":1.2,"crmin":50.0,"crmax":100.0,"cargo":200.0,"fuel":3000.0,"fly":6.0,"burn":6.0,"smo":10.0,"srec":10.0,"dp":12.0,"peak":720.0},{"n":"Prometheus Mk.II","id":"prometheus2","des":"Modified Tanker","tech":"Luddic Path","size":"Großkampfschiff","hp":15000.0,"ar":1500.0,"fx":10500.0,"ds":450.0,"op":240.0,"bays":2.0,"sp":50.0,"sh":"OMNI","su":0.5,"se":1.2,"crmin":250.0,"crmax":300.0,"cargo":200.0,"fuel":800.0,"fly":10.0,"burn":7.0,"smo":30.0,"srec":30.0,"dp":20.0,"peak":720.0},{"n":"Legion","id":"legion","des":"Battlecarrier","tech":"Low Tech","size":"Großkampfschiff","hp":18000.0,"ar":1650.0,"fx":12000.0,"ds":500.0,"op":300.0,"bays":4.0,"sp":30.0,"sh":"FRONT","su":0.4,"se":1.0,"crmin":700.0,"crmax":1500.0,"cargo":300.0,"fuel":300.0,"fly":15.0,"burn":7.0,"smo":40.0,"srec":40.0,"dp":28.0,"peak":720.0},{"n":"Ziggurat","id":"ziggurat","des":"Phase Vessel","tech":"High Tech","size":"Großkampfschiff","hp":14000.0,"ar":1500.0,"fx":16000.0,"ds":1200.0,"op":260.0,"bays":0,"sp":40.0,"sh":"PHASE","su":null,"se":null,"crmin":300.0,"crmax":400.0,"cargo":200.0,"fuel":500.0,"fly":10.0,"burn":7.0,"smo":75.0,"srec":75.0,"dp":40.0,"peak":600.0},{"n":"Invictus","id":"invictus","des":"Dreadnought","tech":"Low Tech","size":"Großkampfschiff","hp":40000.0,"ar":10000.0,"fx":30000.0,"ds":500.0,"op":240.0,"bays":0,"sp":35.0,"sh":"PHASE","su":0.0,"se":0.0,"crmin":4000.0,"crmax":6000.0,"cargo":1000.0,"fuel":800.0,"fly":20.0,"burn":6.0,"smo":60.0,"srec":60.0,"dp":35.0,"peak":1200.0},{"n":"Pegasus","id":"pegasus","des":"Battleship","tech":"Midline","size":"Großkampfschiff","hp":17000.0,"ar":1500.0,"fx":14000.0,"ds":500.0,"op":365.0,"bays":0,"sp":35.0,"sh":"FRONT","su":0.4,"se":0.8,"crmin":500.0,"crmax":600.0,"cargo":400.0,"fuel":300.0,"fly":10.0,"burn":7.0,"smo":50.0,"srec":50.0,"dp":30.0,"peak":720.0},{"n":"Retribution","id":"retribution","des":"Battlecruiser","tech":"Low Tech","size":"Großkampfschiff","hp":10000.0,"ar":800.0,"fx":15000.0,"ds":700.0,"op":300.0,"bays":0,"sp":75.0,"sh":"OMNI","su":0.2,"se":1.2,"crmin":300.0,"crmax":400.0,"cargo":200.0,"fuel":300.0,"fly":10.0,"burn":8.0,"smo":35.0,"srec":35.0,"dp":20.0,"peak":600.0}]};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=0)=>Number(n).toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d});
+const W={},S={};D.w.forEach(w=>W[w.id]=w);D.s.forEach(s=>S[s.id]=s);
+const TY={KINETIC:['Kinetisch',2,.5],HIGH_EXPLOSIVE:['Explosiv',.5,2],ENERGY:['Energie',1,1],FRAGMENTATION:['Splitter',.25,.25]};
+const VMAX={'Fregatte':10,'Zerstörer':20,'Kreuzer':30,'Großkampfschiff':50};
+const SH={FRONT:'Frontschild',OMNI:'Rundumschild',PHASE:'Phase/Spezial',NONE:'kein Schild'};
+let st={ship:'hammerhead',ws:[['heavymauler',1],['heavyac',1],['lightmg',2],['harpoon',2]],vents:15,caps:0,hm:0,shon:true,
+q:{role:'line',ship:'hammerhead',ws:[['heavymauler',1],['heavyac',1],['lightmg',2],['harpoon',2]],vents:15,caps:0,hm:0,mods:[]},r:{ship:'hammerhead',role:'auto'},ut:{},fl:[['hammerhead',1],['wolf',1],['lasher',1],['dram',1]],ly:20,days:60,psup:100,pfuel:25,tab:'loadout'};
+const h=window.claude?.hot;
+const save=()=>{h?.snapshot(()=>st)};
+
+const sizes=['Fregatte','Zerstörer','Kreuzer','Großkampfschiff'];
+const shipOpts=sizes.map(z=>`<optgroup label="${z}">`+D.s.filter(s=>s.size===z).sort((a,b)=>a.n.localeCompare(b.n)).map(s=>`<option value="${esc(s.id)}">${esc(s.n)} (${esc(s.des)}, ${fmt(s.op)} OP)</option>`).join('')+'</optgroup>').join('');
+$('ship').innerHTML=shipOpts;$('fpick').innerHTML=shipOpts;
+$('wpick').innerHTML=Object.keys(TY).map(t=>`<optgroup label="${TY[t][0]}">`+D.w.filter(w=>w.t===t).sort((a,b)=>a.n.localeCompare(b.n)).map(w=>`<option value="${esc(w.id)}">${esc(w.n)} (${fmt(w.op)} OP${w.pd?', PD':''})</option>`).join('')+'</optgroup>').join('');
+
+function wlist(){
+ $('wlist').innerHTML=st.ws.map(([id,c],i)=>{const w=W[id];if(!w)return'';return `<div class="wrow"><div style="align-self:center">${esc(w.n)} <span class="mut">${TY[w.t]?.[0]||''}, ${fmt(w.op)} OP</span></div><input type="number" min="1" value="${c}" data-i="${i}" class="wc" aria-label="Anzahl ${esc(w.n)}"><button class="x wx" data-i="${i}" aria-label="${esc(w.n)} entfernen">×</button></div>`}).join('')||'<p class="mut">Noch keine Waffen.</p>';
+}
+function calc(){
+ const s=S[st.ship];if(!s)return;
+ const mx=VMAX[s.size];
+ $('vcmax').textContent=`Ohne Skills maximal ${mx} Vents und ${mx} Kondensatoren für ${s.size === 'Großkampfschiff' ? 'Großkampfschiffe' : s.size + 'n'}. Jeder kostet 1 OP.`;
+ const v=Math.max(0,+st.vents||0),c=Math.max(0,+st.caps||0);
+ $('vents').classList.toggle('bad',v>mx);$('caps').classList.toggle('bad',c>mx);
+ $('shipstats').innerHTML=[[fmt(s.op),'OP'],[fmt(s.fx),'Flux-Kapazität'],[fmt(s.ds),'Flux-Abbau/s'],[fmt(s.hp),'Hülle'],[fmt(s.ar),'Panzer'],[fmt(s.sp),'Speed'],[SH[s.sh]||s.sh,'Verteidigung'],[s.bays?fmt(s.bays):'0','Hangars']].map(([a,b])=>`<div><b>${esc(a)}</b><span>${b}</span></div>`).join('');
+ let op=v+c+(+st.hm||0),fl=0,dsh=0,dar=0,ms=0,rows='';
+ st.ws.forEach(([id,n])=>{const w=W[id];if(!w)return;n=Math.max(0,+n||0);const t=TY[w.t]||['?',1,1];op+=w.op*n;fl+=w.fl*n;if(!w.ammo){dsh+=w.d*t[1]*n;dar+=w.d*t[2]*n}else ms+=w.tot*n;
+  const eff=w.fl>0&&w.d>0?w.fl/(w.d*t[1]):null;
+  rows+=`<tr><td>${n}× ${esc(w.n)}</td><td>${t[0]}</td><td class="num">${fmt(w.r)}</td><td class="num">${w.ax?'≈':''}${w.ammo?`${fmt(w.tot*n)} gesamt <span class="mut">(${fmt(w.ammo*n)} Schuss)</span>`:fmt(w.d*n)}</td><td class="num">${w.ax?'≈':''}${fmt(w.fl*n)}</td><td class="num">${eff==null?'–':fmt(eff,2)}</td><td class="num">${fmt(w.op*n)}</td></tr>`});
+ $('wtab').innerHTML=rows||'<tr><td colspan="7" class="mut">Keine Waffen</td></tr>';
+ $('opbar').style.width=Math.min(100,op/s.op*100)+'%';$('opbar').style.background=op>s.op?'var(--hot)':'';
+ $('optxt').innerHTML=`<b>${fmt(op)}</b> von ${fmt(s.op)} OP belegt`+(op>s.op?` <span class="bad">(${fmt(op-s.op)} zu viel)</span>`:` <span class="mut">(${fmt(s.op-op)} frei)</span>`);
+ const diss=s.ds+v*10,cap=s.fx+c*200,up=(st.shon&&s.sh!=='NONE'&&s.sh!=='PHASE')?(s.su||0)*s.ds:0;
+ const net=fl+up-diss;
+ $('net').textContent=(net>0?'+':'')+fmt(net)+'/s';$('net').className=net>0?'bad':'good';
+ $('netsub').textContent=`Waffen ${fmt(fl)} + Schild ${up?'≈':''}${fmt(up)} − Abbau ${fmt(diss)}`;
+ const t=net>0?cap/net:Infinity;
+ $('ttf').textContent=net>0?fmt(t,1)+' s':'nie';$('ttf').className=net>0&&t<10?'bad':'good';
+ $('ttfsub').textContent=`bei ${fmt(cap)} Flux-Kapazität, ohne gegnerische Treffer`;
+ $('dsh').textContent=fmt(dsh);$('dar').textContent=fmt(dar);$('msl').textContent=ms?`Dazu Raketen mit ${fmt(ms)} Schaden insgesamt (begrenzte Munition, nicht in Schaden/s enthalten).`:'';
+ const msg=[];let warn=false;
+ if(op>s.op){warn=true;msg.push('Zu viele OP verplant. Nimm eine Waffe raus oder reduziere Vents/Kondensatoren.')}
+ if(v>mx||c>mx){warn=true;msg.push(`Mehr als ${mx} Vents oder Kondensatoren geht ohne Skills nicht.`)}
+ if(net>0&&t<10){warn=true;msg.push('Das Schiff überlädt sich bei Dauerfeuer in unter 10 Sekunden, ganz ohne gegnerische Treffer. Mehr Vents oder eine sparsamere Waffe.')}
+ else if(net>0&&t<25)msg.push('Läuft bei Dauerfeuer langsam voll. Für kurze Feuerstöße okay, die KI muss aber zwischendurch Pausen machen.');
+ else if(st.ws.length)msg.push('Flux-Bilanz ist im grünen Bereich: Das Schiff kann lange feuern und hat Luft für Treffer aufs Schild.');
+ if(st.ws.length&&dsh>0&&dar>0){const r=dsh/dar;if(r>3)msg.push('Fast nur Anti-Schild-Schaden. Gegen Panzer fehlt dir etwas Explosives (HE).');if(r<1/3)msg.push('Fast nur Anti-Panzer-Schaden. Ohne Kinetik kommst du schlecht durch Schilde.')}
+ if(st.ws.length&&!st.ws.some(([id])=>W[id]?.pd))msg.push('Keine Punktverteidigung (PD) dabei: Raketen und Jäger treffen ungestört.');
+ if(op<s.op-5&&s.op)msg.push(`${fmt(s.op-op)} OP frei. Steck sie in Vents oder Hullmods.`);
+ $('verdict').innerHTML=msg.map((m,i)=>`<div class="verdict${warn&&i===0?' w':''}">${esc(m)}</div>`).join('');
+}
+function fleet(){
+ $('flist').innerHTML=st.fl.map(([id,c],i)=>{const s=S[id];if(!s)return'';return `<div class="wrow"><div style="align-self:center">${esc(s.n)} <span class="mut">${esc(s.des)}</span></div><input type="number" min="1" value="${c}" data-i="${i}" class="fc" aria-label="Anzahl ${esc(s.n)}"><button class="x fx" data-i="${i}" aria-label="${esc(s.n)} entfernen">×</button></div>`}).join('')||'<p class="mut">Noch keine Schiffe.</p>';
+ let smo=0,fly=0,cargo=0,tank=0,crmin=0,crmax=0,dp=0,burn=Infinity,rows='';
+ st.fl.forEach(([id,n])=>{const s=S[id];if(!s)return;n=Math.max(0,+n||0);if(!n)return;smo+=s.smo*n;fly+=s.fly*n;cargo+=s.cargo*n;tank+=s.fuel*n;crmin+=s.crmin*n;crmax+=s.crmax*n;dp+=s.dp*n;burn=Math.min(burn,s.burn);
+  rows+=`<tr><td>${esc(s.n)}</td><td class="num">${n}</td><td class="num">${fmt(s.smo*n)}</td><td class="num">${fmt(s.fly*n,1)}</td><td class="num">${fmt(s.cargo*n)}</td><td class="num">${fmt(s.fuel*n)}</td><td class="num">${fmt(s.burn)}</td></tr>`});
+ $('ftab').innerHTML=rows;
+ const ly=+st.ly||0,days=+st.days||0,sup=smo/30*days,fuel=fly*ly,range=fly?tank/fly:0,cost=sup*(+st.psup||0)+fuel*(+st.pfuel||0);
+ $('fbig').innerHTML=[[fmt(smo),'Supplies pro Monat'],[fmt(fly,1),'Treibstoff pro Lichtjahr'],[fmt(range,1)+' LJ','Reichweite mit vollem Tank'],[isFinite(burn)?fmt(burn):'–','Burn (langsamstes Schiff)'],[fmt(sup),`Supplies für ${fmt(days)} Tage`],[fmt(fuel),`Treibstoff für ${fmt(ly)} LJ`],[fmt(cost),'Reisekosten (Credits)'],[fmt(crmin)+'–'+fmt(crmax),'Crew (min–max)']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+ const m=[];let w=false;
+ if(fuel>tank){w=true;m.push(`Der Tank fasst nur ${fmt(tank)} Treibstoff, die Strecke braucht ${fmt(fuel)}. Nimm einen Tanker mit oder plan einen Zwischenstopp.`)}
+ else if(fuel>tank*.8)m.push('Der Treibstoff reicht knapp. Plan etwa 20 % Reserve ein.');
+ else if(st.fl.length)m.push(`Treibstoff reicht für die Strecke, mit ${fmt(tank-fuel)} Reserve.`);
+ if(sup>cargo&&st.fl.length){w=true;m.push(`${fmt(sup)} Supplies passen nicht in ${fmt(cargo)} Frachtraum. Mehr Frachtraum oder kürzere Reise.`)}
+ fana();
+ $('fverdict').innerHTML=m.map((x,i)=>`<div class="verdict${w&&i===0?' w':''}">${esc(x)}</div>`).join('');
+}
+function tab(t){st.tab=t;['loadout','flotte','quick','rolle','scan','spick'].forEach(k=>{$('p-'+k).hidden=k!==t;$('t-'+k).setAttribute('aria-selected',k===t)})}
+function syncInputs(){$('ship').value=st.ship;['vents','caps','hm','ly','days','psup','pfuel'].forEach(k=>$(k).value=st[k]);$('shon').checked=st.shon}
+function all(){wlist();calc();fleet();save()}
+['t-loadout','t-flotte','t-quick','t-rolle','t-scan','t-spick'].forEach(id=>$(id).addEventListener('click',()=>{tab(id.slice(2));save()}));
+$('ship').addEventListener('change',e=>{st.ship=e.target.value;all()});
+$('wadd').addEventListener('click',()=>{const id=$('wpick').value,f=st.ws.find(x=>x[0]===id);f?f[1]++:st.ws.push([id,1]);$('sample').hidden=true;all()});
+$('fadd').addEventListener('click',()=>{const id=$('fpick').value,f=st.fl.find(x=>x[0]===id);f?f[1]++:st.fl.push([id,1]);all()});
+document.addEventListener('input',e=>{const el=e.target,i=+el.dataset.i;
+ if(el.classList.contains('wc')){st.ws[i][1]=+el.value||0;calc();save();return}
+ if(el.classList.contains('fc')){st.fl[i][1]=+el.value||0;fleet();save();return}
+ if(['vents','caps','hm','ly','days','psup','pfuel'].includes(el.id)){st[el.id]=+el.value||0;calc();fleet();save()}
+ if(el.id==='shon'){st.shon=el.checked;calc();save()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.classList.contains('wx')){st.ws.splice(+b.dataset.i,1);all()}
+ if(b.classList.contains('fx')){st.fl.splice(+b.dataset.i,1);all()}});
+const TL=['S','A','B','C','D','F'],TV={S:100,A:85,B:70,C:55,D:40,F:20},TC={S:'#ffd23f',A:'#5be08f',B:'#3fd6e0',C:'#9bb8ff',D:'#ffa36b',F:'#ff5f3d'};
+let UT={};try{UT=JSON.parse(localStorage.getItem('ss_tiers')||'{}')||{}}catch(e){}
+const saveUT=()=>{try{localStorage.setItem('ss_tiers',JSON.stringify(UT))}catch(e){}st.ut=UT;save();$('tio').value=JSON.stringify(UT)};
+const chip=id=>UT[id]?`<span class="tierchip" style="background:${TC[UT[id]]}">${UT[id]}</span>`:'';
+const tsel=(id,cls)=>`<select class="tsel ${cls}" data-w="${esc(id)}" aria-label="Tier">${['',...TL].map(t=>`<option value="${t}"${UT[id]===t?' selected':''}>${t||'–'}</option>`).join('')}</select>`;
+function ttab(){const f=$('tfilter').value,q=$('tsearch').value.toLowerCase();
+ $('ttab').innerHTML=D.w.filter(w=>(!f||w.t===f)&&(!q||w.n.toLowerCase().includes(q))).sort((a,b)=>a.n.localeCompare(b.n)).map(w=>`<tr><td>${esc(w.n)}${w.pd?' <span class="mut">PD</span>':''}</td><td>${TY[w.t]?.[0]||''}</td><td class="num">${fmt(w.op)}</td><td class="num">${w.ammo?fmt(w.tot)+' ges.':fmt(w.d)}</td><td>${tsel(w.id,'tt')}</td></tr>`).join('')}
+const RN={line:'Linienschiff',brawler:'Nahkämpfer',range:'Fernkampf / Unterstützung',missile:'Raketenschiff',carrier:'Träger',phase:'Phase-Schiff',civil:'Frachter / Zivil'};
+$('rrole').innerHTML+=Object.entries(RN).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+$('rship').innerHTML=shipOpts;
+function guess(s){const d=s.des.toLowerCase();
+ if(s.bays>=2||/carrier/.test(d))return['carrier',`hat ${fmt(s.bays)} Hangars, also lebt es von seinen Jägern`];
+ if(/phase/.test(d))return['phase','ist ein Phase-Schiff: kurz auftauchen, zuschlagen, wieder verschwinden'];
+ if(/missile/.test(d))return['missile','ist als Raketenschiff gebaut'];
+ if(/freighter|tanker|transport|shuttle|tug|liner|superfreighter|salvage|tender/.test(d))return['civil','ist ein Logistikschiff und soll vor allem überleben'];
+ const fpo=s.ds/s.op;
+ if(s.tech==='Low Tech'&&s.ar>=s.hp*.08)return['brawler',`hat viel Panzerung (${fmt(s.ar)}) und gehört nach Low-Tech-Art in den Nahkampf`];
+ if(s.tech==='High Tech'&&s.size!=='Fregatte'&&s.se<=.7)return['range',`hat ein effizientes Schild (${fmt(s.se,1)}) und hohen Flux-Abbau, gut für Kämpfe auf Distanz`];
+ return['line',`ist ein ausgewogenes Kampfschiff (${fmt(s.ds)} Flux-Abbau/s, ${fmt(s.op)} OP)`]}
+const CAT={
+ kin:['Anti-Schild (kinetisch)','Drückt die gegnerischen Schilde runter.',w=>w.t==='KINETIC'&&!w.ammo&&!w.pd,w=>w.d*2/Math.max(w.op,1)],
+ he:['Anti-Panzer (explosiv)','Knackt Panzer, sobald das Schild unten ist.',w=>w.t==='HIGH_EXPLOSIVE'&&!w.ammo&&!w.pd,w=>w.d*2/Math.max(w.op,1)],
+ en:['Energie-Allrounder','Voller Schaden gegen Schild und Panzer, kostet aber viel Flux.',w=>w.t==='ENERGY'&&!w.ammo&&!w.pd,w=>w.d/Math.max(w.op,1)],
+ long:['Lange Reichweite (ab 900)','Trifft, bevor der Gegner rankommt.',w=>!w.ammo&&!w.pd&&w.r>=900&&w.d>0,w=>w.d*(TY[w.t]?.[1]+TY[w.t]?.[2])/Math.max(w.op,1)],
+ pd:['Punktverteidigung','Schießt Raketen und Jäger ab.',w=>w.pd,w=>w.d/Math.max(w.op,1)*(1+w.r/1000)],
+ fin:['Raketen-Finisher','Großer Einzelschaden, wenn das Schild unten ist.',w=>w.ammo&&(w.t==='HIGH_EXPLOSIVE'||w.t==='ENERGY'),w=>w.tot/Math.max(w.op,1)],
+ kmis:['Anti-Schild-Raketen','Belasten Schilde aus der Distanz.',w=>w.ammo&&w.t==='KINETIC',w=>w.tot/Math.max(w.op,1)]};
+const MIX={line:[['kin',40],['he',35],['pd',15],['fin',10]],brawler:[['he',40],['kin',30],['fin',20],['pd',10]],range:[['long',55],['kin',20],['pd',15],['kmis',10]],missile:[['fin',45],['kmis',20],['pd',20],['kin',15]],carrier:[['pd',50],['long',30],['fin',20]],phase:[['en',45],['fin',30],['kin',25]],civil:[['pd',60],['kin',40]]};
+function rolle(){const s=S[st.r.ship];if(!s)return;const [g,why]=guess(s),role=st.r.role==='auto'?g:st.r.role;
+ $('rwhy').innerHTML=st.r.role==='auto'?`Vorschlag: <b>${RN[g]}</b>. ${esc(s.n)} ${esc(why)}.`:`Gewählt: <b>${RN[role]}</b>. Der Berater würde ${RN[g]} vorschlagen, weil ${esc(s.n)} ${esc(why)}.`;
+ $('rcats').innerHTML=MIX[role].map(([k,p])=>{const [n,txt,f,val]=CAT[k];
+  const top=D.w.filter(f).map(w=>[w,val(w)*(UT[w.id]?TV[UT[w.id]]/70:1)]).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  return `<div class="cat"><h4><span>${n}</span><span class="share">${p} %</span></h4><div class="mut">${txt}</div><ul>${top.map(([w])=>`<li>${esc(w.n)} ${chip(w.id)} <span class="mut">${fmt(w.op)} OP, ${w.ammo?fmt(w.tot)+' Schaden ges.':fmt(w.d)+' Schaden/s'}, ${fmt(w.r)} Reichw.${w.fl?`, ${fmt(w.fl)} Flux/s`:''}</span></li>`).join('')}</ul></div>`}).join('')+
+ `<p class="mut">Die Prozente sind der grobe Anteil an deinen OP für Waffen. Plus Vents: Bei ${s.size === 'Großkampfschiff' ? 'Großkampfschiffen' : s.size + 'n'} sind bis zu ${VMAX[s.size]} möglich.</p>`}
+function rsync(){$('rship').value=st.r.ship;$('rrole').value=st.r.role}
+$('rship').addEventListener('change',e=>{st.r.ship=e.target.value;rolle();save()});
+$('rrole').addEventListener('change',e=>{st.r.role=e.target.value;rolle();save()});
+$('tfilter').addEventListener('change',ttab);$('tsearch').addEventListener('input',ttab);
+document.addEventListener('change',e=>{const el=e.target;if(!el.classList.contains('tsel'))return;const id=el.dataset.w;if(el.value)UT[id]=el.value;else delete UT[id];saveUT();
+ document.querySelectorAll(`.tsel[data-w="${CSS.escape(id)}"]`).forEach(x=>x.value=el.value);rolle();quick()});
+$('tcopy').addEventListener('click',async()=>{$('tio').value=JSON.stringify(UT);try{await navigator.clipboard.writeText($('tio').value);$('tmsg').textContent='Kopiert.'}catch(e){$('tio').select();$('tmsg').textContent='Text markiert, bitte manuell kopieren.'}});
+$('tload').addEventListener('click',()=>{try{const o=JSON.parse($('tio').value||'{}');const n={};for(const[k,v]of Object.entries(o))if(W[k]&&TL.includes(v))n[k]=v;UT=n;saveUT();ttab();rolle();quick();$('tmsg').textContent=`${Object.keys(n).length} Tiers übernommen.`}catch(e){$('tmsg').textContent='Der Text ist kein gültiges Tier-Format.'}});
+let clr=0;$('tclear').addEventListener('click',()=>{if(!clr){clr=1;$('tmsg').textContent='Nochmal tippen zum Löschen.';setTimeout(()=>clr=0,4000);return}UT={};saveUT();ttab();rolle();quick();$('tmsg').textContent='Alle Tiers gelöscht.';clr=0});
+
+function fana(){const L=[];st.fl.forEach(([id,n])=>{const s=S[id];n=Math.max(0,+n||0);if(s&&n)L.push([s,n,guess(s)[0]])});
+ const out=$('fana');if(!L.length){out.innerHTML='<p class="mut">Füg Schiffe hinzu, dann bewertet der Rechner die Zusammenstellung.</p>';return}
+ let dp=0,cdp=0,ships=0,sz={},rl={},sp=[],tank=0,fly=0,cargo=0,smo=0,burn=99;
+ L.forEach(([s,n,r])=>{ships+=n;dp+=s.dp*n;if(r!=='civil'){cdp+=s.dp*n;sp.push(s.sp);sz[s.size]=(sz[s.size]||0)+n}rl[r]=(rl[r]||0)+n;tank+=s.fuel*n;fly+=s.fly*n;cargo+=s.cargo*n;smo+=s.smo*n;burn=Math.min(burn,s.burn)});
+ const ck=[],tip=[];const add=(ok,good,bad,w=1)=>{ck.push([ok,w]);(ok?good&&tip.push(['g',good]):tip.push(['b',bad]))};
+ const combat=ships-(rl.civil||0);
+ add(combat>0,null,'Keine Kampfschiffe dabei. Ohne Eskorte ist jede Piratenflotte ein Problem.',3);
+ add(cdp>=dp*.6,`Kampfkraft dominiert: ${fmt(cdp/dp*100)} % der Flottenpunkte sind Kampfschiffe.`,`Nur ${fmt(cdp/dp*100)} % der Flottenpunkte sind Kampfschiffe. Die Logistik frisst viel Wartung für wenig Schlagkraft.`,2);
+ const core=(sz['Zerstörer']||0)+(sz['Kreuzer']||0)+(sz['Großkampfschiff']||0);
+ add(core>0,'Es gibt ein Rückgrat aus Zerstörern oder größeren Schiffen.','Nur Fregatten im Kampf. Hol dir mindestens einen Zerstörer oder Kreuzer als Rückgrat, Fregatten allein halten wenig aus.',2);
+ const croles=Object.keys(rl).filter(r=>r!=='civil');
+ add(combat>=3,null,`Nur ${combat} Kampfschiff${combat===1?'':'e'}. Mit drei oder mehr können sich die Schiffe gegenseitig decken.`);
+ if(combat>=3)add(croles.length>=2,`Gemischte Rollen: ${croles.map(r=>RN[r]).join(', ')}.`,`Alle Kampfschiffe haben dieselbe Rolle (${RN[croles[0]]}). Ein Träger, ein Fernkampf- oder ein Nahkampfschiff würde die Flotte vielseitiger machen.`);
+ add((sz['Fregatte']||0)>0||combat<2,'Fregatten sind dabei: schnell genug, um fliehende Gegner einzuholen und Punkte zu erobern.','Keine Fregatten. Sie sind schnell, billig und nützlich zum Verfolgen und Punkte-Erobern.',.5);
+ if(sp.length>1){const r=Math.min(...sp)/Math.max(...sp);add(r>=.5,null,`Die Kampfgeschwindigkeiten gehen weit auseinander (${fmt(Math.min(...sp))} bis ${fmt(Math.max(...sp))}). Schnelle Schiffe kommen allein an und werden einzeln abgeschossen.`,.7)}
+ const range=fly?tank/fly:0;add(range>=25,`Reichweite ${fmt(range,1)} Lichtjahre, genug für Ausflüge an den Rand.`,`Nur ${fmt(range,1)} Lichtjahre Reichweite. Für Erkundung lohnt ein Tanker (Dram oder Phaeton).`);
+ add(cargo>=smo*3,`Der Frachtraum fasst Supplies für mehr als drei Monate.`,`Der Frachtraum (${fmt(cargo)}) reicht nicht für drei Monate Supplies (${fmt(smo*3)}). Ein Frachter (z. B. Buffalo oder Tarsus) hilft.`);
+ add(burn>=8,null,`Burn ${fmt(burn)}: Die Flotte ist auf der Karte langsam. Langsame Schiffe bremsen alle, und Verfolger holen dich ein.`,.5);
+ add(ships<=30,null,'Mehr als 30 Schiffe gehen ohne Mods nicht in eine Flotte.',2);
+ if(!rl.carrier&&combat>=4)tip.push(['i','Noch kein Träger. Jäger lohnen sich vor allem gegen große, langsame Gegner und zum Abfangen von Raketen.']);
+ const sc=ck.reduce((a,[o,w])=>a+(o?w:0),0)/ck.reduce((a,[,w])=>a+w,0)*100;
+ const t=sc>=95?'S':sc>=85?'A':sc>=72?'B':sc>=60?'C':sc>=45?'D':'F';
+ out.innerHTML=`<div class="tier" style="margin:4px 0 10px"><b style="background:${TC[t]};width:84px;height:84px;font-size:52px">${t}</b><div><div style="font-family:Orbitron,sans-serif;font-size:19px">Zusammenstellung: ${t}-Tier</div><div class="mut">${ships} Schiffe, ${fmt(dp)} Flottenpunkte, davon ${fmt(cdp)} Kampf</div></div></div>
+ <div class="mut" style="margin-bottom:6px">Rollen laut Rollen-Berater: ${Object.entries(rl).map(([r,n])=>`${n}× ${RN[r]}`).join(', ')}</div>`+
+ tip.map(([k,x])=>`<div class="verdict${k==='b'?' w':''}">${k==='g'?'✓ ':''}${esc(x)}</div>`).join('');}
+
+const MODS=[['itu','Integrated Targeting Unit'],['dtc','Dedicated Targeting Core'],['harden','Hardened Shields'],['stab','Stabilized Shields'],['armor','Heavy Armor'],['bulk','Reinforced Bulkheads'],['mag','Expanded Magazines'],['thrust','Auxiliary Thrusters'],['eccm','ECCM Package'],['pdai','Integrated Point Defense AI']];
+$('qship').innerHTML=shipOpts;$('qwpick').innerHTML=$('wpick').innerHTML;
+$('qmods').innerHTML=MODS.map(([k,n])=>`<label><input type="checkbox" id="qm-${k}" data-m="${k}"> ${n}</label>`).join('');
+const RW={line:[1,2,1.5,2,1,1,1],brawler:[1,1.5,1.5,2.5,.7,.5,1.2],range:[1,2,1,1.5,1,2,1],missile:[1,.8,1,2,1,.5,.7],carrier:[1,.5,.3,.5,2,.3,.8],phase:[1,1.5,1,2,.3,.5,1],civil:[1,.5,.2,.5,1.5,.2,.5]};
+const BAND={line:[.8,1.3],brawler:[.9,1.6],range:[.6,1.1],missile:[.2,1],carrier:[0,1],phase:[.5,1.5],civil:[0,1]};
+const FT={'Fregatte':250,'Zerstörer':500,'Kreuzer':900,'Großkampfschiff':1600},FM={line:1,brawler:1.1,range:.9,missile:1,carrier:.4,phase:1,civil:.3};
+const CN=['OP-Nutzung','Flux-Bilanz','Schadensmix','Feuerkraft','Punktverteidigung','Reichweiten','Vents/Kond.','Waffen-Tiers'];
+const clamp=x=>Math.max(0,Math.min(100,x));
+function qwlist(){$('qwlist').innerHTML=st.q.ws.map(([id,c],i)=>{const w=W[id];if(!w)return'';return `<div class="wrow"><div style="align-self:center">${esc(w.n)} <span class="mut">${TY[w.t]?.[0]||''}, ${fmt(w.op)} OP</span></div>${tsel(id,'qt')}<input type="number" min="1" value="${c}" data-i="${i}" class="qwc" aria-label="Anzahl ${esc(w.n)}"><button class="x qwx" data-i="${i}" aria-label="${esc(w.n)} entfernen">×</button></div>`}).join('')||'<p class="mut">Noch keine Waffen.</p>'}
+function quick(){
+ const q=st.q,s=S[q.ship];if(!s)return;const role=q.role,mx=VMAX[s.size],m=k=>q.mods.includes(k);
+ const v=Math.max(0,+q.vents||0),c=Math.max(0,+q.caps||0);
+ let op=v+c+(+q.hm||0),fl=0,kin=0,he=0,en=0,frag=0,mis=0,pd=false,rng=[],n0=0;
+ q.ws.forEach(([id,n])=>{const w=W[id];n=Math.max(0,+n||0);if(!w||!n)return;n0+=n;op+=w.op*n;fl+=w.fl*n;if(w.pd)pd=true;
+  if(w.ammo){const e=w.tot*n/20;mis+=e;if(w.t==='KINETIC')kin+=e;else if(w.t==='HIGH_EXPLOSIVE')he+=e;else if(w.t==='ENERGY')en+=e;else frag+=e;return}
+  const d=w.d*n*(w.pd?.5:1);if(w.t==='KINETIC')kin+=d;else if(w.t==='HIGH_EXPLOSIVE')he+=d;else if(w.t==='ENERGY')en+=d;else frag+=d;
+  if(!w.pd&&w.r)rng.push(w.r)});
+ const up=(s.sh!=='NONE'&&s.sh!=='PHASE')?(s.su||0)*s.ds:0,diss=s.ds+v*10,r=diss?(fl+up)/diss:0;
+ const sc=[],tips=[];
+ const free=s.op-op;sc[0]=free<0?0:clamp(100-Math.max(0,free/s.op-.05)*200);
+ if(free<0)tips.push(`${fmt(-free)} OP zu viel verplant. So lässt sich das Schiff gar nicht bauen.`);else if(sc[0]<90)tips.push(`${fmt(free)} OP sind frei. Steck sie in Vents oder ein passendes Hullmod.`);
+ const [lo,hi]=BAND[role];sc[1]=!n0?0:r<lo?clamp(100-(lo-r)/Math.max(lo,.1)*120):r>hi?clamp(100-(r-hi)/hi*150):100;
+ if(m('harden')||m('stab'))sc[1]=clamp(sc[1]+8);
+ if(n0&&r>hi)tips.push(`Die Waffen erzeugen zu viel Flux (${fmt(r*100)} % des Abbaus, gut wäre bis ${fmt(hi*100)} %). Mehr Vents oder eine sparsamere Waffe.`);
+ if(n0&&r<lo)tips.push(`Der Flux-Abbau wird kaum genutzt (${fmt(r*100)} %). Du hast Luft für eine stärkere Waffe.`);
+ const tot=kin+he+en+frag,A=tot?(kin+en*.5)/tot:0;
+ sc[2]=!tot?0:A>=.35&&A<=.75?100:A<.35?clamp(A/.35*100):clamp((1-A)/.25*100);
+ if(tot&&A<.35)tips.push('Zu wenig Anti-Schild-Schaden. Nimm eine kinetische Waffe dazu.');if(tot&&A>.75)tips.push('Zu wenig Anti-Panzer-Schaden. Nimm eine HE-Waffe oder HE-Raketen dazu.');
+ if(frag>tot*.4&&tot)tips.push('Viel Splitterschaden. Der ist gut gegen Jäger und Raketen, aber schwach gegen Schiffe.');
+ const tgt=FT[s.size]*FM[role];sc[3]=clamp(tot/tgt*100);
+ if(sc[3]<70)tips.push(`Wenig Feuerkraft für ${s.size === 'Großkampfschiff' ? 'ein Großkampfschiff' : 'diese Größe'} (etwa ${fmt(tot)} Schaden/s, Richtwert ${fmt(tgt)}).`);
+ sc[4]=pd||m('pdai')?100:s.size==='Fregatte'?60:20;if(!pd&&role!=='phase')tips.push('Keine Punktverteidigung. Ein oder zwei PD-Waffen schützen vor Raketen und Jägern.');
+ if(rng.length<2)sc[5]=100;else{const sp=Math.min(...rng)/Math.max(...rng);sc[5]=sp>=.75?100:clamp(sp*120);if(sp<.75)tips.push(`Die Reichweiten passen schlecht zusammen (${fmt(Math.min(...rng))} bis ${fmt(Math.max(...rng))}). Kurze Waffen kommen dann oft nicht zum Schuss.`)}
+ if(role==='range'){const mr=rng.length?Math.max(...rng):0;if(mr<900&&!m('itu')&&!m('dtc')){sc[5]=clamp(sc[5]-35);tips.push('Für ein Fernkampfschiff ist die Reichweite kurz. Längere Waffen oder Integrated Targeting Unit helfen.')}}
+ if((m('itu')||m('dtc'))&&role!=='carrier')sc[5]=clamp(sc[5]+10);
+ const gun=['line','brawler','range'].includes(role);sc[6]=gun?clamp(v/mx*110):clamp((c+v*.5)/mx*110);
+ if(gun&&v<mx*.6)tips.push(`Nur ${v} von ${mx} möglichen Vents. Bei Kanonenschiffen lohnen sich Vents fast immer.`);
+ if(!gun&&role!=='civil'&&c+v<mx*.5)tips.push('Für diese Rolle lohnen sich Kondensatoren: mehr Flux-Puffer für Raketen, Phase oder Feuerstöße.');
+ if(m('itu')&&m('dtc'))tips.push('Integrated Targeting Unit und Dedicated Targeting Core lassen sich nicht zusammen einbauen. Nimm nur eins.');
+ if(v>mx||c>mx)tips.push(`Ohne Skills gehen höchstens ${mx} Vents und ${mx} Kondensatoren.`);
+ let tn=0,ts=0,low=[];q.ws.forEach(([id,n])=>{n=+n||0;if(UT[id]&&n){tn+=n;ts+=TV[UT[id]]*n;if(TV[UT[id]]<=40)low.push(W[id].n)}});const hasT=tn>0;sc[7]=hasT?ts/tn:0;
+ if(hasT&&low.length)tips.push(`Laut deinen Tiers schwach: ${low.join(', ')}. Im Rollen-Berater findest du Alternativen.`);
+ const wt=[...RW[role],hasT?1.5:0];let score=sc.reduce((a,x,i)=>a+x*wt[i],0)/wt.reduce((a,b)=>a+b,0);
+ if(m('armor')&&role==='brawler')score+=3;if(m('mag')&&mis)score+=2;score=Math.min(100,score);if(free<0)score=Math.min(score,30);if(free>s.op*.15){score=Math.min(score,74);tips.unshift('Über 15 % der OP sind ungenutzt. Ein unfertiges Design kommt höchstens auf B-Tier.')}
+ let t=score>=90?'S':score>=80?'A':score>=70?'B':score>=60?'C':score>=45?'D':'F';if(free<0||!n0&&role!=='carrier')t='F';
+ const col={S:'#ffd23f',A:'#5be08f',B:'#3fd6e0',C:'#9bb8ff',D:'#ffa36b',F:'#ff5f3d'}[t];
+ $('qtier').textContent=t;$('qtier').style.background=col;
+ $('qscore').textContent=`${t}-Tier · ${fmt(score)} von 100`;
+ $('qsub').textContent=`${s.n} als ${$('qrole').selectedOptions[0].text}`;
+ $('qcrit').innerHTML=CN.map((n,i)=>i===7&&!hasT?`<div class="crit"><span>${n}</span><span class="mut" style="grid-column:span 2">Noch keine eigenen Tiers für diese Waffen. Trag sie im Tab „Rollen &amp; Tiers“ ein.</span></div>`:`<div class="crit"><span>${n}${wt[i]>=1.5?' <span class="mut">(wichtig)</span>':''}</span><div class="bar"><i style="width:${sc[i]}%;background:${sc[i]<50?'var(--hot)':''}"></i></div><span class="num">${fmt(sc[i])}</span></div>`).join('');
+ $('qtips').innerHTML=(tips.length?tips:['Keine größeren Schwächen gefunden. Teste das Schiff jetzt im Simulator.']).map((x,i)=>`<div class="verdict${free<0&&i===0?' w':''}">${esc(x)}</div>`).join('');
+}
+function qsync(){const q=st.q;$('qrole').value=q.role;$('qship').value=q.ship;['vents','caps','hm'].forEach(k=>$('q'+k).value=q[k]);MODS.forEach(([k])=>$('qm-'+k).checked=q.mods.includes(k))}
+$('qrole').addEventListener('change',e=>{st.q.role=e.target.value;quick();save()});
+$('qship').addEventListener('change',e=>{st.q.ship=e.target.value;quick();save()});
+$('qwadd').addEventListener('click',()=>{const id=$('qwpick').value,f=st.q.ws.find(x=>x[0]===id);f?f[1]++:st.q.ws.push([id,1]);qwlist();quick();save()});
+$('qfrom').addEventListener('click',()=>{Object.assign(st.q,{ship:st.ship,ws:st.ws.map(x=>[...x]),vents:st.vents,caps:st.caps,hm:st.hm});qsync();qwlist();quick();save()});
+document.addEventListener('input',e=>{const el=e.target;
+ if(el.classList.contains('qwc')){st.q.ws[+el.dataset.i][1]=+el.value||0;quick();save()}
+ else if(['qvents','qcaps','qhm'].includes(el.id)){st.q[el.id.slice(1)]=+el.value||0;quick();save()}
+ else if(el.dataset.m){const k=el.dataset.m;st.q.mods=st.q.mods.filter(x=>x!==k);if(el.checked)st.q.mods.push(k);quick();save()}});
+document.addEventListener('click',e=>{const b=e.target.closest('.qwx');if(b){st.q.ws.splice(+b.dataset.i,1);qwlist();quick();save()}});
+
+const OCRV='5.1.1',CDN='https://cdn.jsdelivr.net/npm/';
+let ocrW=null,imgs=[],found=null;
+const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+async function getOCR(){if(ocrW)return ocrW;let local=true;
+ try{await loadScript('ocr/tesseract.min.js')}catch(e){local=false;await loadScript(CDN+`tesseract.js@${OCRV}/dist/tesseract.min.js`)}
+ const u=p=>new URL(p,location.href).href;
+ const wsrc=`const B=${JSON.stringify(u('ocr/lang/eng-traineddata-gz.b64.txt'))},F=self.fetch.bind(self);self.fetch=(r,o)=>/eng\\.traineddata/.test(String(r&&r.url||r))?F(B).then(x=>x.text()).then(t=>{const s=atob(t.trim()),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Response(a)}):F(r,o);importScripts(${JSON.stringify(u('ocr/worker.min.js'))});`;
+ const opt=local?{workerPath:URL.createObjectURL(new Blob([wsrc],{type:'text/javascript'})),workerBlobURL:false,corePath:u('ocr/core'),langPath:u('ocr/lang')}:{workerPath:CDN+`tesseract.js@${OCRV}/dist/worker.min.js`,corePath:CDN+`tesseract.js-core@${OCRV}`,langPath:CDN+'@tesseract.js-data/eng@1.0.0/4.0.0_best_int'};
+ opt.logger=m=>{if(m.progress!=null){$('sbar').style.width=(m.progress*100)+'%';$('sstat').textContent=({'loading tesseract core':'Lade Texterkennung','loading language traineddata':'Lade Sprachdaten','initializing api':'Starte','recognizing text':'Lese Text'}[m.status]||m.status)+' … '+Math.round(m.progress*100)+' %'}};
+ ocrW=await Tesseract.createWorker('eng',1,opt);return ocrW}
+function prep(img){const sc=Math.max(1,Math.min(3,3000/img.naturalWidth)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
+ const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height),p=d.data;let sum=0;
+ for(let i=0;i<p.length;i+=4){const g=Math.max(p[i],p[i+1],p[i+2]);p[i]=g;sum+=g}const inv=sum/(p.length/4)<128;let lo=255,hi=0;
+ for(let i=0;i<p.length;i+=4){let g=inv?255-p[i]:p[i];p[i]=g;if(g<lo)lo=g;if(g>hi)hi=g}const k=255/Math.max(1,hi-lo);
+ for(let i=0;i<p.length;i+=4){const g=Math.max(0,Math.min(255,(p[i]-lo)*k));p[i]=p[i+1]=p[i+2]=g}x.putImageData(d,0,0);return c}
+function normS(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function fuzzyIn(line,name){if(line.includes(name))return true;if(name.length<6)return false;const L=name.length,tol=Math.floor(L/6);
+ for(let k=0;k+L-1<=line.length;k++)for(const len of[L-1,L,L+1]){if(k+len>line.length)continue;if(lev(line.substr(k,len),name)<=tol)return true}return false}
+function readText(txt){const cands=[...D.w.map(x=>({kind:'weapon',id:x.id,name:x.n})),...D.s.map(x=>({kind:'ship',id:x.id,name:x.n})),...MODS.map(([k,n])=>({kind:'mod',id:k,name:n}))]
+  .map(c=>({...c,nn:normS(c.name)})).filter(c=>c.nn.length>=3).sort((a,b)=>b.nn.length-a.nn.length);
+ const lines=txt.split(/\n+/).map(normS).filter(Boolean),res={ship:{},weapon:{},mod:{}};
+ for(const line of lines){let l=' '+line+' ';for(const c of cands){let g=0;while(g++<6){const hit=c.nn.length<6?l.includes(' '+c.nn+' '):fuzzyIn(l,c.nn);if(!hit)break;res[c.kind][c.id]=(res[c.kind][c.id]||0)+1;const i=l.indexOf(c.nn);if(i>=0)l=l.slice(0,i)+' # '+l.slice(i+c.nn.length);else break}}}
+ const all=lines.join(' '),v=all.match(/vents?\D{0,6}(\d{1,2})/),cp=all.match(/capacitors?\D{0,6}(\d{1,2})/);return{res,vents:v?+v[1]:null,caps:cp?+cp[1]:null}}
+function addFiles(fs){for(const f of fs){if(!f.type.startsWith('image/'))continue;const url=URL.createObjectURL(f);imgs.push(url)}
+ $('sthumbs').innerHTML=imgs.map(u=>`<img src="${u}" alt="Screenshot">`).join('');$('sgo').disabled=!imgs.length;$('sstat').textContent=`${imgs.length} Bild${imgs.length===1?'':'er'} bereit.`}
+const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});
+const NM={ship:id=>S[id]?.n,weapon:id=>W[id]?.n,mod:id=>(MODS.find(m=>m[0]===id)||[])[1]};
+function showFound(){const r=found.res,sec=(k,t)=>{const e=Object.entries(r[k]);return `<h3 style="font-size:15px;margin:10px 0 4px">${t} (${e.length})</h3>`+(e.length?e.map(([id,n])=>`<div class="hit"><input type="checkbox" checked data-k="${k}" data-id="${esc(id)}" aria-label="${esc(NM[k](id))} übernehmen"><span>${esc(NM[k](id))}${k==='weapon'?' '+chip(id):''}</span>${k==='mod'?'<span></span>':`<input type="number" min="1" value="${n}" data-k="${k}" data-id="${esc(id)}" class="scnt" aria-label="Anzahl">`}</div>`).join(''):'<p class="mut" style="margin:0">Nichts gefunden.</p>')};
+ $('sres').innerHTML=sec('ship','Schiffe')+sec('weapon','Waffen')+sec('mod','Hullmods')+`<p class="mut">Vents: <b>${found.vents??'–'}</b> · Kondensatoren: <b>${found.caps??'–'}</b></p><p class="mut">Die Anzahl zählt, wie oft ein Name im Text vorkommt. Korrigier sie, falls nötig.</p>`;
+ const any=Object.values(r).some(o=>Object.keys(o).length);['sq','sl','sf'].forEach(b=>$(b).disabled=!any)}
+function picked(k){const o=[];document.querySelectorAll(`#sres input[type=checkbox][data-k="${k}"]:checked`).forEach(cb=>{const n=document.querySelector(`#sres .scnt[data-k="${k}"][data-id="${CSS.escape(cb.dataset.id)}"]`);o.push([cb.dataset.id,n?Math.max(1,+n.value||1):1])});return o}
+$('sfile').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
+const dz=$('sdrop');['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on')}));['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('on')}));
+dz.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+document.addEventListener('paste',e=>{if(st.tab!=='scan')return;const fs=[...(e.clipboardData?.items||[])].filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile());if(fs.length)addFiles(fs)});
+$('sreset').addEventListener('click',()=>{imgs.forEach(u=>URL.revokeObjectURL(u));imgs=[];found=null;$('sthumbs').innerHTML='';$('sres').innerHTML='<p class="mut">Noch nichts ausgelesen.</p>';$('sraw').textContent='';$('sgo').disabled=true;['sq','sl','sf'].forEach(b=>$(b).disabled=true);$('sbar').style.width='0';$('sstat').textContent='';$('smsg').textContent=''});
+$('sgo').addEventListener('click',async()=>{$('sgo').disabled=true;$('smsg').textContent='';let txt='';
+ try{const w=await getOCR();for(let i=0;i<imgs.length;i++){$('sstat').textContent=`Lese Bild ${i+1} von ${imgs.length} …`;const c=prep(await loadImg(imgs[i]));const {data}=await w.recognize(c);txt+=data.text+'\n'}
+  found=readText(txt);$('sraw').textContent=txt;showFound();$('sbar').style.width='100%';$('sstat').textContent='Fertig. Prüf die Treffer rechts.'}
+ catch(e){$('sstat').textContent='Die Texterkennung konnte nicht geladen werden. Prüf die Internetverbindung und versuch es noch einmal.';console.log(e)}
+ $('sgo').disabled=!imgs.length});
+function applyTo(tgt){const sh=picked('ship'),ws=picked('weapon'),md=picked('mod').map(x=>x[0]);
+ if(tgt==='flotte'){if(!sh.length){$('smsg').textContent='Keine Schiffe ausgewählt.';return}sh.forEach(([id,n])=>{const f=st.fl.find(x=>x[0]===id);f?f[1]+=n:st.fl.push([id,n])});all();tab('flotte');save();return}
+ const o=tgt==='quick'?st.q:st;if(sh.length)o.ship=sh[0][0];if(ws.length)o.ws=ws;if(found.vents!=null)o.vents=found.vents;if(found.caps!=null)o.caps=found.caps;if(tgt==='quick'&&md.length)o.mods=md;
+ if(sh.length>1)$('smsg').textContent=`Mehrere Schiffe erkannt, übernommen wurde ${S[sh[0][0]].n}. Wähl im Tab ein anderes, falls nötig.`;
+ syncInputs();qsync();all();qwlist();quick();tab(tgt);save()}
+$('sq').addEventListener('click',()=>applyTo('quick'));$('sl').addEventListener('click',()=>applyTo('loadout'));$('sf').addEventListener('click',()=>applyTo('flotte'));
+
+const start=d=>{if(d&&d.ship){const q0=st.q,r0=st.r;st=Object.assign(st,d);if(!st.q)st.q=q0;if(!st.r)st.r=r0;if(d.ut&&!Object.keys(UT).length)UT=d.ut}st.ut=UT;$('tio').value=JSON.stringify(UT);syncInputs();qsync();rsync();ttab();rolle();qwlist();tab(st.tab||'loadout');all();quick()};
+h?.ready?h.ready(start):start(h?.data??{});
+}</script>
+</body></html>
