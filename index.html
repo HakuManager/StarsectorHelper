@@ -53,6 +53,7 @@ main{padding-block:20px 48px}
 <section id="p-loadout" class="grid">
 <div class="pan">
 <h2 style="font-size:20px">Schiff</h2>
+<div id="mywrap" hidden><select id="mysel" aria-label="Schiff aus deiner Flotte laden" style="width:100%;margin-bottom:4px"></select><p class="mut" id="myinfo" style="margin:0 0 8px"></p></div>
 <div class="row"><select id="ship" aria-label="Schiff" style="flex:1"></select><button id="tofleet">Zur Flotte hinzufügen</button></div>
 <p class="mut" id="tofmsg" aria-live="polite" style="margin:0"></p>
 <div class="stats" id="shipstats"></div>
@@ -79,6 +80,7 @@ main{padding-block:20px 48px}
 
 <div class="pan">
 <h2 style="font-size:20px">Auswertung</h2>
+<div id="realbox" class="verdict" hidden style="margin-top:0"><div id="realtxt" style="font-size:14px"></div><label class="row" style="font-size:14px;margin:6px 0 0"><input id="usereal" type="checkbox" style="min-height:auto;width:20px;height:20px"> Echte Werte aus dem Spiel verwenden (OP-Budget, Flux-Abbau und -Kapazität inkl. Hullmods und Skills)</label></div>
 <div class="mut">Ordnance Points</div>
 <div class="bar"><i id="opbar"></i></div><div class="num" id="optxt"></div>
 <div class="big" style="margin-top:14px">
@@ -97,6 +99,7 @@ main{padding-block:20px 48px}
 <section id="p-flotte" class="grid" hidden>
 <div class="pan">
 <h2 style="font-size:20px">Deine Flotte</h2>
+<div class="verdict" style="margin-top:0"><b>Aus dem Spiel laden:</b> Mit der Mod „Starsector Helfer Export“ im Spiel Strg+Umschalt+E drücken, dann hier die Datei <code>Starsector/saves/common/starsector_helfer_export.json.data</code> wählen.<div class="row" style="margin:8px 0 0"><label class="drop" style="padding:10px 14px;border-style:solid" for="myfile">Export-Datei wählen</label><input id="myfile" type="file" accept=".data,.json,application/json,text/plain" hidden></div><p class="mut" id="mymsg" aria-live="polite" style="margin:6px 0 0"></p></div>
 <div class="row"><select id="fpick" aria-label="Schiff zur Flotte" style="flex:1"></select><button id="fadd">Hinzufügen</button></div>
 <div id="flist"></div>
 <p class="mut">Beispielflotte zum Start, ersetze sie durch deine eigene. Die Analyse schätzt die Rolle jedes Schiffs nach seinen Werten, die Loadouts kennt sie nicht.</p>
@@ -281,6 +284,7 @@ let st={ship:'hammerhead',ws:[['heavymauler',1],['heavyac',1],['lightmg',2],['ha
 q:{role:'line',ship:'hammerhead',ws:[['heavymauler',1],['heavyac',1],['lightmg',2],['harpoon',2]],vents:15,caps:0,hm:0,mods:[],hml:['targetingunit'],dml:[],fw:[]},r:{ship:'hammerhead',role:'auto'},ut:{},fl:[['hammerhead',1],['wolf',1],['lasher',1],['dram',1]],ly:20,days:60,psup:100,pfuel:25,tab:'loadout'};
 const h=window.claude?.hot;
 let svT=0;const LS='ss_state_v1';const save=()=>{h?.snapshot(()=>st);clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}},300)};
+addEventListener('pagehide',()=>{clearTimeout(svT);try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}});
 const lsLoad=()=>{try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}};
 
 const sizes=['Fregatte','Zerstörer','Kreuzer','Großkampfschiff'];
@@ -298,14 +302,14 @@ function calc(){
  const v=Math.max(0,+st.vents||0),c=Math.max(0,+st.caps||0);
  $('vents').classList.toggle('bad',v>mx);$('caps').classList.toggle('bad',c>mx);
  $('shipstats').innerHTML=[[fmt(s.op),'OP'],[fmt(s.fx),'Flux-Kapazität'],[fmt(s.ds),'Flux-Abbau/s'],[fmt(s.hp),'Hülle'],[fmt(s.ar),'Panzer'],[fmt(s.sp),'Speed'],[SH[s.sh]||s.sh,'Verteidigung'],[s.bays?fmt(s.bays):'0','Hangars']].map(([a,b])=>`<div><b>${esc(a)}</b><span>${b}</span></div>`).join('');
- const mw=modWarn(st.hml,s);const nb=nbays(s,st.hml);let op=v+c+modOP(st.hml,s.size)+wingOP((st.fw||[]).slice(0,nb)),fl=0,dsh=0,dar=0,ms=0,rows='';
+ const R=realFor(s),opMax=R?R.opT:s.op;const mw=modWarn(st.hml,s);const nb=nbays(s,st.hml);let op=v+c+modOP(st.hml,s.size)+wingOP((st.fw||[]).slice(0,nb)),fl=0,dsh=0,dar=0,ms=0,rows='';
  st.ws.forEach(([id,n])=>{const w=W[id];if(!w)return;n=Math.max(0,+n||0);const t=TY[w.t]||['?',1,1];op+=w.op*n;fl+=w.fl*n;if(!w.ammo){dsh+=w.d*t[1]*n;dar+=w.d*t[2]*n}else ms+=w.tot*n;
   const eff=w.fl>0&&w.d>0?w.fl/(w.d*t[1]):null;
   rows+=`<tr><td>${n}× ${esc(w.n)}</td><td>${t[0]}</td><td class="num">${fmt(w.r)}</td><td class="num">${w.ax?'≈':''}${w.ammo?`${fmt(w.tot*n)} gesamt <span class="mut">(${fmt(w.ammo*n)} Schuss)</span>`:fmt(w.d*n)}</td><td class="num">${w.ax?'≈':''}${fmt(w.fl*n)}</td><td class="num">${eff==null?'–':fmt(eff,2)}</td><td class="num">${fmt(w.op*n)}</td></tr>`});
  $('wtab').innerHTML=rows||'<tr><td colspan="7" class="mut">Keine Waffen</td></tr>';
- $('opbar').style.width=Math.min(100,op/s.op*100)+'%';$('opbar').style.background=op>s.op?'var(--hot)':'';
- $('optxt').innerHTML=`<b>${fmt(op)}</b> von ${fmt(s.op)} OP belegt`+(op>s.op?` <span class="bad">(${fmt(op-s.op)} zu viel)</span>`:` <span class="mut">(${fmt(s.op-op)} frei)</span>`);
- const diss=s.ds+v*10,cap=s.fx+c*200,up=(st.shon&&s.sh!=='NONE'&&s.sh!=='PHASE'&&!st.hml.includes('shield_shunt'))?(s.su||0)*s.ds:0;
+ $('opbar').style.width=Math.min(100,op/opMax*100)+'%';$('opbar').style.background=op>opMax?'var(--hot)':'';
+ $('optxt').innerHTML=`<b>${fmt(op)}</b> von ${fmt(opMax)} OP belegt`+(op>opMax?` <span class="bad">(${fmt(op-opMax)} zu viel)</span>`:` <span class="mut">(${fmt(opMax-op)} frei)</span>`)+(R?' <span class="mut">· Budget aus dem Spiel</span>':'');
+ const diss=R&&R.stats.fluxDissipation?R.stats.fluxDissipation+(v-R.vents)*10:s.ds+v*10,cap=R&&R.stats.fluxCapacity?R.stats.fluxCapacity+(c-R.caps)*200:s.fx+c*200,up=(st.shon&&s.sh!=='NONE'&&s.sh!=='PHASE'&&!st.hml.includes('shield_shunt'))?(s.su||0)*s.ds:0;
  const net=fl+up-diss;
  $('net').textContent=(net>0?'+':'')+fmt(net)+'/s';$('net').className=net>0?'bad':'good';
  $('netsub').textContent=`Waffen ${fmt(fl)} + Schild ${up?'≈':''}${fmt(up)} − Abbau ${fmt(diss)}`;
@@ -314,7 +318,8 @@ function calc(){
  $('ttfsub').textContent=`bei ${fmt(cap)} Flux-Kapazität, ohne gegnerische Treffer`;
  $('dsh').textContent=fmt(dsh);$('dar').textContent=fmt(dar);$('msl').textContent=ms?`Dazu Raketen mit ${fmt(ms)} Schaden insgesamt (begrenzte Munition, nicht in Schaden/s enthalten).`:'';
  const msg=[];let warn=false;
- if(op>s.op){warn=true;msg.push('Zu viele OP verplant. Nimm eine Waffe raus oder reduziere Vents/Kondensatoren.')}
+ realrender();
+ if(op>opMax){warn=true;msg.push('Zu viele OP verplant. Nimm eine Waffe raus oder reduziere Vents/Kondensatoren.')}
  mw.forEach(x=>{warn=true;msg.unshift(x)});
  if(nb){const wt=wingTips((st.fw||[]).slice(0,nb),nb);wt.forEach(x=>msg.push(x));const nf=(st.fw||[]).slice(0,nb).filter(Boolean).reduce((a,id)=>a+WGM[id].num,0);if(!wt.length)msg.push(`Hangars gut belegt: ${nf} Jäger in ${nb} Flügel${nb>1?'n':''}.`)}
  if(st.dml.length){msg.push(`${st.dml.length} D-Mod${st.dml.length>1?'s':''} eingetragen. Die genauen Abzüge stehen nicht in den Spieldateien und sind in den Zahlen oben nicht eingerechnet.`);dtips(st.dml).forEach(x=>msg.push(x))}
@@ -324,7 +329,7 @@ function calc(){
  else if(st.ws.length)msg.push('Flux-Bilanz ist im grünen Bereich: Das Schiff kann lange feuern und hat Luft für Treffer aufs Schild.');
  if(st.ws.length&&dsh>0&&dar>0){const r=dsh/dar;if(r>3)msg.push('Fast nur Anti-Schild-Schaden. Gegen Panzer fehlt dir etwas Explosives (HE).');if(r<1/3)msg.push('Fast nur Anti-Panzer-Schaden. Ohne Kinetik kommst du schlecht durch Schilde.')}
  if(st.ws.length&&!st.ws.some(([id])=>W[id]?.pd))msg.push('Keine Punktverteidigung (PD) dabei: Raketen und Jäger treffen ungestört.');
- if(op<s.op-5&&s.op)msg.push(`${fmt(s.op-op)} OP frei. Steck sie in Vents oder Hullmods.`);
+ if(op<opMax-5&&opMax)msg.push(`${fmt(opMax-op)} OP frei. Steck sie in Vents oder Hullmods.`);
  if(!st.hml.length&&!nb)msg.push('Noch keine Hullmods. Bei Kampfschiffen lohnt sich fast immer Integrated Targeting Unit (oder Dedicated Targeting Core ab Kreuzer).');
  $('verdict').innerHTML=msg.map((m,i)=>`<div class="verdict${warn&&i===0?' w':''}">${esc(m)}</div>`).join('');
 }
@@ -608,7 +613,42 @@ function wopts(q){q=(q||'').toLowerCase().trim();const ok=w=>!q||w.n.toLowerCase
 [['wsearch','wpick'],['qwsearch','qwpick']].forEach(([i,p])=>{$(i).addEventListener('input',e=>{$(p).innerHTML=wopts(e.target.value)});$(i).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$(p==='wpick'?'wadd':'qwadd').click()}})});
 $('bcopy').addEventListener('click',async()=>{st.ut=UT;const t=JSON.stringify({v:1,st});$('bio').value=t;try{await navigator.clipboard.writeText(t);$('bmsg').textContent='Kopiert. Füg den Text irgendwo sicher ein, z. B. in eine Notiz.'}catch(e){$('bio').select();$('bmsg').textContent='Text markiert, bitte mit Strg+C kopieren.'}});
 $('bload').addEventListener('click',()=>{try{const o=JSON.parse($('bio').value);const d=o&&o.st;if(!d||!S[d.ship])throw 0;if(d.ut&&typeof d.ut==='object'){UT={};for(const[k,v]of Object.entries(d.ut))if(W[k]&&TL.includes(v))UT[k]=v;try{localStorage.setItem('ss_tiers',JSON.stringify(UT))}catch(e){}}start(d);save();$('bmsg').textContent='Daten übernommen.'}catch(e){$('bmsg').textContent='Das ist keine gültige Sicherung. Kopier den Text noch einmal vollständig.'}});
-const start=d=>{if(d&&d.ship){const q0=st.q,r0=st.r;st=Object.assign(st,d);if(!st.q)st.q=q0;if(!st.r)st.r=r0;if(d.ut&&!Object.keys(UT).length)UT=d.ut}st.ut=UT;$('tio').value=JSON.stringify(UT);if(!Array.isArray(st.hml))st.hml=[];if(!Array.isArray(st.fw))st.fw=[];if(!Array.isArray(st.q.fw))st.q.fw=[];if(!Array.isArray(st.dml))st.dml=[];if(!Array.isArray(st.q.dml))st.q.dml=[];if(!Array.isArray(st.q.hml))st.q.hml=(st.q.mods||[]).map(k=>MAP[k]).filter(Boolean);syncInputs();mrender();qsync();rsync();drender();ttab();rolle();qwlist();tab(st.tab||'loadout');all();quick()};
+const STY={BALLISTIC:'Ballistisch',ENERGY:'Energie',MISSILE:'Raketen',HYBRID:'Hybrid',COMPOSITE:'Komposit',SYNERGY:'Synergie',UNIVERSAL:'Universal'},SSZ={SMALL:'klein',MEDIUM:'mittel',LARGE:'groß'};
+const hullKey=x=>S[x.baseHullId]?x.baseHullId:S[x.hullId]?x.hullId:null;
+function realFor(s){const r=st.real;return r&&st.useReal&&r.key===st.ship?r:null}
+function parseExport(txt){const o=JSON.parse(txt);if(!o||o.format!=='starsector-helfer-export'||!Array.isArray(o.ships))throw new Error('format');return o}
+function importExport(o){
+ const my=o.ships.map(x=>({sn:String(x.shipName||''),hn:String(x.hullName||''),key:hullKey(x),hid:String(x.hullId||''),mb:!!x.mothballed,cr:+x.cr||0,cap:String(x.captain||''),opT:+x.opTotal||0,opU:+x.opUsed||0,vents:+x.vents||0,caps:+x.caps||0,
+  stats:x.stats||{},slots:(x.slots||[]).map(z=>({t:String(z.type),s:String(z.size),b:!!z.builtIn,w:String(z.weapon||'')})),
+  hm:(x.hullmods||[]).map(String),dm:(x.dmods||[]).map(String),bi:(x.builtInMods||[]).map(String),sm:(x.sMods||[]).map(String),wings:(x.wings||[]).map(String),biw:(x.builtInWings||[]).map(String)}));
+ st.my=my;st.myAt=+o.exportedAtMillis||Date.now();
+ const cnt={},unk=[];my.forEach(x=>{if(x.key)cnt[x.key]=(cnt[x.key]||0)+1;else unk.push(x.hn||x.hid)});
+ st.fl=Object.entries(cnt);myrender();all();save();
+ return {n:my.length,unk}}
+function myrender(){const L=st.my||[];$('mywrap').hidden=!L.length;
+ $('mysel').innerHTML='<option value="">Schiff aus deiner Flotte wählen …</option>'+L.map((x,i)=>`<option value="${i}"${x.key?'':' disabled'}>${esc(x.sn)} (${esc(x.hn)})${x.mb?' · eingemottet':''}${x.key?'':' · unbekannter Rumpf'}</option>`).join('');
+ $('myinfo').textContent=L.length?`Export vom ${new Date(st.myAt).toLocaleString('de-DE')} mit ${L.length} Schiffen.`:''}
+function loadMy(i){const x=(st.my||[])[i];if(!x||!x.key)return;
+ st.ship=x.key;const wc={};x.slots.forEach(z=>{if(z.w&&!z.b&&W[z.w])wc[z.w]=(wc[z.w]||0)+1});st.ws=Object.entries(wc);
+ st.hml=x.hm.filter(id=>HM[id]&&!x.sm.includes(id)&&!x.bi.includes(id));st.dml=x.dm.filter(id=>DMM[id]);st.fw=x.wings.filter(id=>WGM[id]);
+ st.vents=x.vents;st.caps=x.caps;st.real=Object.assign({key:x.key},x);st.useReal=true;
+ syncInputs();mrender();drender();all();save()}
+function realrender(){const s=S[st.ship],r=st.real&&st.real.key===st.ship?st.real:null;$('realbox').hidden=!r;if(!r)return;
+ $('usereal').checked=!!st.useReal;const sx=r.stats||{},grp={};r.slots.forEach(z=>{const k=`${SSZ[z.s]||z.s} ${STY[z.t]||z.t}`;grp[k]=(grp[k]||0)+1});
+ const empty=r.slots.filter(z=>!z.w&&!z.b).length,unk=r.slots.filter(z=>z.w&&!z.b&&!W[z.w]).length;
+ const nm=id=>HM[id]?.n||DMM[id]?.n||id;
+ $('realtxt').innerHTML=`<b>${esc(r.sn)}</b> (${esc(r.hn)})${r.cap?', Kapitän '+esc(r.cap):''}, CR ${fmt(r.cr*100)} %<br>
+ Im Spiel: <b>${fmt(r.opU)} von ${fmt(r.opT)} OP</b> · Flux-Abbau <b>${fmt(sx.fluxDissipation||0)}</b>/s · Flux-Kapazität <b>${fmt(sx.fluxCapacity||0)}</b> · Hülle ${fmt(sx.hull||0)} · Panzer ${fmt(sx.armor||0)} · Speed ${fmt(sx.maxSpeed||0)}`+
+ ((sx.ballisticRangeMult&&Math.abs(sx.ballisticRangeMult-1)>.005)||(sx.energyRangeMult&&Math.abs(sx.energyRangeMult-1)>.005)?`<br>Reichweite: Ballistik ×${fmt(sx.ballisticRangeMult||1,2)}, Energie ×${fmt(sx.energyRangeMult||1,2)}`:'')+
+ `<br>Slots: ${Object.entries(grp).map(([k,n])=>`${n}× ${esc(k)}`).join(', ')}${empty?` · <span class="bad">${empty} leer</span>`:''}${unk?` · ${unk} mit Waffen aus Mods (nicht eingerechnet)`:''}`+
+ (r.bi.length?`<br>Eingebaut: ${r.bi.map(id=>esc(nm(id))).join(', ')}`:'')+(r.sm.length?`<br>S-Mods (0 OP): ${r.sm.map(id=>esc(nm(id))).join(', ')}`:'')}
+$('myfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const r=importExport(parseExport(await f.text()));$('mymsg').innerHTML=`${r.n} Schiffe geladen. Die Flotte ist jetzt eingetragen${r.unk.length?`. Nicht erkannt (Mod-Schiffe?): ${esc(r.unk.join(', '))}`:''}. Einzelne Schiffe wählst du im Loadout-Tab aus.`}
+ catch(err){$('mymsg').textContent='Die Datei ist kein gültiger Export. Nimm starsector_helfer_export.json.data aus Starsector/saves/common.'}});
+$('mysel').addEventListener('change',e=>{if(e.target.value!=='')loadMy(+e.target.value);e.target.value=''});
+$('usereal').addEventListener('change',e=>{st.useReal=e.target.checked;calc();save()});
+
+const start=d=>{if(d&&d.ship){const q0=st.q,r0=st.r;st=Object.assign(st,d);if(!st.q)st.q=q0;if(!st.r)st.r=r0;if(d.ut&&!Object.keys(UT).length)UT=d.ut}st.ut=UT;$('tio').value=JSON.stringify(UT);if(!Array.isArray(st.hml))st.hml=[];if(!Array.isArray(st.fw))st.fw=[];if(!Array.isArray(st.q.fw))st.q.fw=[];if(!Array.isArray(st.dml))st.dml=[];if(!Array.isArray(st.q.dml))st.q.dml=[];if(!Array.isArray(st.q.hml))st.q.hml=(st.q.mods||[]).map(k=>MAP[k]).filter(Boolean);syncInputs();mrender();qsync();rsync();drender();myrender();ttab();rolle();qwlist();tab(st.tab||'loadout');all();quick()};
 h?.ready?h.ready(d=>start(d&&d.ship?d:(lsLoad()||{}))):start(h?.data&&h.data.ship?h.data:(lsLoad()||{}));
 }</script>
 </body></html>
